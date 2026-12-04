@@ -37,18 +37,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 <div id="present">
 <style>
 #present{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);padding-bottom:var(--bh);position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.top{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(26px + env(safe-area-inset-top)) max(4vw,24px,env(safe-area-inset-right)) 0 max(4vw,24px,env(safe-area-inset-left));gap:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(44px + env(safe-area-inset-top)) max(4vw,24px,env(safe-area-inset-right)) 0 max(4vw,24px,env(safe-area-inset-left));gap:16px}
 .top h1{margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:600;line-height:1.2}
 .top p{margin:2px 0 0;color:var(--soft);font-size:17px}
-.obar{position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:999px;background:#ffffff10;border:1px solid var(--edge);-webkit-touch-callout:none;touch-action:none;user-select:none;-webkit-user-select:none;max-width:calc(100vw - 400px);overflow-x:auto}
+.obar{position:absolute;left:50%;top:calc(34px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:999px;background:#ffffff10;border:1px solid var(--edge);-webkit-touch-callout:none;touch-action:none;user-select:none;-webkit-user-select:none;max-width:calc(100vw - 400px);overflow-x:auto}
 .ob{position:relative;overflow:hidden;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:var(--soft);font-weight:700;font-size:17px;white-space:nowrap;cursor:pointer;transition:background .25s,color .25s}
 .ob.on{background:var(--mint);color:#0a2e1f}
-.ob::before{content:"";position:absolute;inset:0;background:#ffffff40;transform:scaleX(0);transform-origin:left}
-.ob.hold::before{transform:scaleX(1);transition:transform 1.5s linear}
 .ob span{position:relative}
+.ob.cmpb{color:var(--ink);border-left:1px solid var(--edge);border-radius:0 999px 999px 0;margin-left:2px;padding:0 20px}
 @media(max-width:900px){.obar{position:static;transform:none;margin:0 auto;max-width:100%}}
 .top{position:relative}
-.hold{flex:none;width:56px;height:56px;margin:-10px -10px 0 0;border:0;background:transparent;-webkit-touch-callout:none;touch-action:none}
+.hold{flex:none;width:56px;height:56px;margin:-6px -6px 0 0;border:0;background:transparent;-webkit-touch-callout:none;touch-action:none}
 .hold svg{width:100%;height:100%}
 .hold .dot{fill:#ffffff1f}
 .hold .ring{fill:none;stroke:#ffffffcc;stroke-width:3;stroke-dasharray:126;stroke-dashoffset:126;transform:rotate(-90deg);transform-origin:50% 50%}
@@ -410,7 +409,7 @@ function render(){
   $('tTitle').textContent=S.title||'Your investment';
   $('tFor').textContent=S.who?'Prepared for '+S.who:'';
   const ob=$('obar');ob.hidden=S.opts.length<2;
-  if(!ob.hidden)ob.innerHTML=S.opts.map((o,i)=>`<button type="button" role="tab" aria-selected="${i===S.cur}" class="ob ${i===S.cur?'on':''}" data-o="${i}"><span>${esc(o.name)}</span></button>`).join('');
+  if(!ob.hidden)ob.innerHTML=S.opts.map((o,i)=>`<button type="button" role="tab" aria-selected="${i===S.cur}" class="ob ${i===S.cur?'on':''}" data-o="${i}"><span>${esc(o.name)}</span></button>`).join('')+'<button type="button" class="ob cmpb" id="obCmp"><span>Compare</span></button>';
   const lab=$('sLab');
   if(lab.textContent!==cur.lab){lab.classList.add('fade');setTimeout(()=>{lab.textContent=cur.lab;lab.classList.remove('fade')},200)}
   roll('big',$('sBig'),price);
@@ -450,11 +449,11 @@ hold.addEventListener('pointerdown',startHold);
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>hold.addEventListener(ev,endHold));
 hold.addEventListener('contextmenu',e=>e.preventDefault());
 $('cNo').addEventListener('click',()=>{$('confirm').hidden=true});
-// option bubbles: tap to switch, hold 1.5s to open compare
-let obT=null,obBtn=null;
-$('obar').addEventListener('pointerdown',e=>{const b=e.target.closest('.ob');if(!b)return;e.preventDefault();obBtn=b;b.classList.add('hold');obT=setTimeout(()=>{b.classList.remove('hold');obT=null;obBtn=null;openCompare()},1500)});
-$('obar').addEventListener('pointerup',e=>{if(!obBtn)return;const b=obBtn;b.classList.remove('hold');obBtn=null;if(obT){clearTimeout(obT);obT=null;const i=+b.dataset.o;if(i!==S.cur){loadOpt(i);store();render()}}});
-['pointerleave','pointercancel'].forEach(ev=>$('obar').addEventListener(ev,()=>{if(obT){clearTimeout(obT);obT=null}if(obBtn){obBtn.classList.remove('hold');obBtn=null}}));
+// option bubbles: tap to switch, Compare opens the side by side screen
+$('obar').addEventListener('click',e=>{
+  if(e.target.closest('#obCmp')){openCompare();return}
+  const b=e.target.closest('.ob[data-o]');if(!b)return;const i=+b.dataset.o;if(i!==S.cur){loadOpt(i);store();render()}
+});
 $('obar').addEventListener('contextmenu',e=>e.preventDefault());
 function priceAt(o,stage){const p1=Math.round(o.reg*o.promo),p2=Math.round(o.reg*o.sdp),ns=(o.neg||[]).reduce((a,x)=>a+x.a,0);return [o.reg,p1,p2,p2-ns][Math.min(stage,(o.neg&&o.neg.length)?3:2)]}
 function stageLab(st){return ['1 year price',"This month's price",'Efficiency promotion','Your price'][st]}
