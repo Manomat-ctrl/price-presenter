@@ -40,10 +40,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 .top{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(44px + env(safe-area-inset-top)) max(4vw,24px,env(safe-area-inset-right)) 0 max(4vw,24px,env(safe-area-inset-left));gap:16px}
 .top h1{margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:600;line-height:1.2}
 .top p{margin:2px 0 0;color:var(--soft);font-size:17px}
-.obar{position:absolute;left:50%;top:calc(34px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:999px;background:#ffffff10;border:1px solid var(--edge);-webkit-touch-callout:none;touch-action:none;user-select:none;-webkit-user-select:none;max-width:calc(100vw - 400px);overflow-x:auto}
+.obar{position:absolute;z-index:9;left:50%;top:calc(34px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:999px;background:#ffffff10;border:1px solid var(--edge);-webkit-touch-callout:none;touch-action:none;user-select:none;-webkit-user-select:none;max-width:calc(100vw - 400px);overflow-x:auto}
 .ob{position:relative;overflow:hidden;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:var(--soft);font-weight:700;font-size:17px;white-space:nowrap;cursor:pointer;transition:background .25s,color .25s}
 .ob.on{background:var(--mint);color:#0a2e1f}
 .ob span{position:relative}
+.ob.cmpb.on{background:var(--mint);color:#0a2e1f}
 .ob.cmpb{color:var(--ink);border-left:1px solid var(--edge);border-radius:0 999px 999px 0;margin-left:2px;padding:0 20px}
 @media(max-width:900px){.obar{position:static;transform:none;margin:0 auto;max-width:100%}}
 .top{position:relative}
@@ -186,7 +187,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 
 <div id="cmp" hidden>
 <style>
-#cmp{position:fixed;inset:0;z-index:8;background:radial-gradient(120% 90% at 50% 30%,var(--g2),var(--g1) 70%);color:var(--ink);display:flex;flex-direction:column;padding:26px max(4vw,24px) max(24px,env(safe-area-inset-bottom));overflow:auto}
+#cmp{position:fixed;inset:0;z-index:8;padding-top:calc(34px + env(safe-area-inset-top)) !important;background:radial-gradient(120% 90% at 50% 30%,var(--g2),var(--g1) 70%);color:var(--ink);display:flex;flex-direction:column;padding:26px max(4vw,24px) max(24px,env(safe-area-inset-bottom));overflow:auto}
 .chd{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:clamp(16px,3vh,32px)}
 .chd h2{margin:0;font-size:clamp(24px,2.4vw,32px);font-weight:600}
 .chd p{margin:2px 0 0;color:var(--mint);font-weight:600;font-size:18px}
@@ -213,7 +214,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 .pickc{margin-top:10px;min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
 .pickc.sel{background:var(--mint);color:#0a2e1f;border-color:var(--mint)}
 </style>
-<div class="chd"><div><h2>Side by side</h2><p id="cStage"></p></div><div class="cbtns"><button type="button" id="cDiff" aria-label="Show monthly difference">Difference</button><button type="button" id="cBack">Back</button></div></div>
+<div class="chd"><div><h2>Side by side</h2><p id="cStage"></p></div><div class="cbtns"><button type="button" id="cDiff" aria-label="Show monthly difference">Difference</button></div></div>
 <div class="ctab" id="ctab"></div>
 </div>
 
@@ -408,8 +409,7 @@ function render(){
   const cur=st[S.stage],price=cur.price,dep=Math.round(price*S.dep/100),bal=price-dep;
   $('tTitle').textContent=S.title||'Your investment';
   $('tFor').textContent=S.who?'Prepared for '+S.who:'';
-  const ob=$('obar');ob.hidden=S.opts.length<2;
-  if(!ob.hidden)ob.innerHTML=S.opts.map((o,i)=>`<button type="button" role="tab" aria-selected="${i===S.cur}" class="ob ${i===S.cur?'on':''}" data-o="${i}"><span>${esc(o.name)}</span></button>`).join('')+'<button type="button" class="ob cmpb" id="obCmp"><span>Compare</span></button>';
+  bar();
   const lab=$('sLab');
   if(lab.textContent!==cur.lab){lab.classList.add('fade');setTimeout(()=>{lab.textContent=cur.lab;lab.classList.remove('fade')},200)}
   roll('big',$('sBig'),price);
@@ -429,10 +429,14 @@ function render(){
   $('pDep2').textContent=plain(dep);
   $('prev').disabled=S.stage===0;$('next').disabled=S.stage===st.length-1;
 }
+function bar(){
+  const ob=$('obar'),cmpOn=!$('cmp').hidden;ob.hidden=S.opts.length<2;if(ob.hidden)return;
+  ob.innerHTML=S.opts.map((o,i)=>`<button type="button" role="tab" aria-selected="${!cmpOn&&i===S.cur}" class="ob ${!cmpOn&&i===S.cur?'on':''}" data-o="${i}"><span>${esc(o.name)}</span></button>`).join('')+`<button type="button" role="tab" aria-selected="${cmpOn}" class="ob cmpb ${cmpOn?'on':''}" id="obCmp"><span>Compare</span></button>`;
+}
 function go(d){const n=stages().length,s=S.stage+d;if(s<0||s>=n)return;S.stage=s;store();const st=document.querySelector('.stage');st.classList.remove('goL','goR');void st.offsetWidth;st.classList.add(d>0?'goL':'goR');render()}
 $('prev').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cmp').hidden){$('cmp').hidden=true;return}if(!$('edit').hidden||!$('confirm').hidden||!$('cmp').hidden||!$('planM').hidden||!$('depM').hidden)return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cmp').hidden){$('cmp').hidden=true;bar();return}if(!$('edit').hidden||!$('confirm').hidden||!$('cmp').hidden||!$('planM').hidden||!$('depM').hidden)return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
 
 // swipe
 let sx=null,sy=null;
@@ -451,8 +455,9 @@ hold.addEventListener('contextmenu',e=>e.preventDefault());
 $('cNo').addEventListener('click',()=>{$('confirm').hidden=true});
 // option bubbles: tap to switch, Compare opens the side by side screen
 $('obar').addEventListener('click',e=>{
-  if(e.target.closest('#obCmp')){openCompare();return}
-  const b=e.target.closest('.ob[data-o]');if(!b)return;const i=+b.dataset.o;if(i!==S.cur){loadOpt(i);store();render()}
+  if(e.target.closest('#obCmp')){if($('cmp').hidden)openCompare();return}
+  const b=e.target.closest('.ob[data-o]');if(!b)return;const i=+b.dataset.o,wasCmp=!$('cmp').hidden;
+  $('cmp').hidden=true;if(i!==S.cur){loadOpt(i);store()}render();if(wasCmp)bar();
 });
 $('obar').addEventListener('contextmenu',e=>e.preventDefault());
 function priceAt(o,stage){const p1=Math.round(o.reg*o.promo),p2=Math.round(o.reg*o.sdp),ns=(o.neg||[]).reduce((a,x)=>a+x.a,0);return [o.reg,p1,p2,p2-ns][Math.min(stage,(o.neg&&o.neg.length)?3:2)]}
@@ -466,17 +471,16 @@ function openCompare(){
   const row=(cls,lab,f)=>`<div class="crow ${cls}" style="grid-template-columns:${cols}"><div class="rl">${lab}</div>${data.map(f).join('')}</div>`;
   $('cStage').textContent=stageLab(Math.min(S.stage,3));
   $('ctab').innerHTML=
-    `<div class="crow chead" style="grid-template-columns:${cols}"><div></div>${data.map((d,i)=>`<div class="cell ${i===S.cur?'sel':''}">${esc(d.o.name)}<br><button type="button" class="pickc ${i===S.cur?'sel':''}" data-show="${i}">${i===S.cur?'Showing':'Show this'}</button></div>`).join('')}</div>`+
+    `<div class="crow chead" style="grid-template-columns:${cols}"><div></div>${data.map((d,i)=>`<div class="cell ${i===S.cur?'sel':''}">${esc(d.o.name)}</div>`).join('')}</div>`+
     row('tot','Total price<small>Pay in full</small>',d=>`<div class="cell"><div class="cv num">${money(d.price)}</div></div>`)+
     row('sv','Your savings',d=>`<div class="cell"><div class="cv num">${d.save>0?money(d.save):'–'}</div>${d.save>0?`<div class="cs num">off ${plain(d.o.reg)}</div>`:''}</div>`)+
     row('','1 year, 0% interest',d=>`<div class="cell"><div class="cv num">${money(d.m12,true)}<small> /month</small></div><div class="cs num">${plain(d.dep)} deposit</div>${diff(d,'m12')}</div>`)+
     row('','Low monthly payment',d=>`<div class="cell"><div class="cv num">${money(d.mo,true)}<small> /month</small></div><div class="cs num">${plain(d.dep)} deposit</div>${diff(d,'mo')}</div>`);
   $('cDiff').classList.toggle('on',S.cmpDiff);$('cDiff').textContent='Difference';$('cDiff').setAttribute('aria-pressed',S.cmpDiff);
-  $('cmp').hidden=false;
+  $('cmp').hidden=false;bar();
 }
-$('cBack').addEventListener('click',()=>{$('cmp').hidden=true});
 $('cDiff').addEventListener('click',()=>{S.cmpDiff=!S.cmpDiff;store();openCompare()});
-$('ctab').addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(!b)return;loadOpt(+b.dataset.show);store();render();$('cmp').hidden=true});
+
 $('cYes').addEventListener('click',()=>{$('confirm').hidden=true;openEdit()});
 
 // hold on financing card (plan) and deposit rows
