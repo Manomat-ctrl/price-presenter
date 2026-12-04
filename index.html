@@ -306,7 +306,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
     </div>
   </details>
   <details class="acc" name="ed" id="aNeg">
-    <summary><span><span class="t">Negotiate the price</span><span class="h">Drop below the same day price</span></span><span class="sm num" id="sumNeg"></span><span class="car" aria-hidden="true"></span></summary>
+    <summary><span><span class="t">Negotiate the price</span><span class="h">Drop below the efficiency promotion</span></span><span class="sm num" id="sumNeg"></span><span class="car" aria-hidden="true"></span></summary>
     <div class="pan">
       <div class="seg" id="seg"><button type="button" data-k="dec" class="on">Decimal of book</button><button type="button" data-k="price">New price $</button><button type="button" data-k="off">Dollars off</button></div>
       <div class="fld bigin"><label for="eMult" id="mLab"></label><input id="eMult" inputmode="decimal" placeholder="Leave blank for no change"></div>
@@ -324,12 +324,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
   </details>
 
   <details class="acc" name="ed" id="aDrops">
-    <summary><span><span class="t">Planned price drops</span><span class="h">Monthly promo, then same day</span></span><span class="sm num" id="sumDrops"></span><span class="car" aria-hidden="true"></span></summary>
+    <summary><span><span class="t">Planned price drops</span><span class="h">Monthly promo, then efficiency promotion</span></span><span class="sm num" id="sumDrops"></span><span class="car" aria-hidden="true"></span></summary>
     <div class="pan">
       <div class="dr"><div class="drh"><b>First drop: monthly promo</b><span class="res num" id="r_promo"></span></div>
         <div class="seg" id="s_promo"><button type="button" data-k="dec">Decimal of book</button><button type="button" data-k="price">Price $</button><button type="button" data-k="off">Dollars off</button></div>
         <div class="fld"><label for="i_promo" id="l_promo"></label><input id="i_promo" inputmode="decimal"></div></div>
-      <div class="dr"><div class="drh"><b>Second drop: same day price</b><span class="res num" id="r_sdp"></span></div>
+      <div class="dr"><div class="drh"><b>Second drop: efficiency promotion</b><span class="res num" id="r_sdp"></span></div>
         <div class="seg" id="s_sdp"><button type="button" data-k="dec">Decimal of book</button><button type="button" data-k="price">Price $</button><button type="button" data-k="off">Dollars off</button></div>
         <div class="fld"><label for="i_sdp" id="l_sdp"></label><input id="i_sdp" inputmode="decimal"></div></div>
       <div class="err" id="dErr"></div>
@@ -388,7 +388,7 @@ const negSum=()=>S.neg.reduce((a,s)=>a+s.a,0);
 const stages=()=>{
   const st=[{lab:'1 year price',price:S.reg,lines:[]}];
   st.push({lab:"This month's price",price:p1(),lines:[{l:'Monthly promotion',a:S.reg-p1()}]});
-  st.push({lab:'Same day price',price:p2(),lines:[{l:'Monthly promotion',a:S.reg-p1()},{l:'Same day savings',a:p1()-p2()}]});
+  st.push({lab:'Efficiency promotion',price:p2(),lines:[{l:'Monthly promotion',a:S.reg-p1()},{l:'Efficiency promotion',a:p1()-p2()}]});
   if(S.neg.length)st.push({lab:'Your price',price:p2()-negSum(),lines:st[2].lines.concat(S.neg)});
   return st;
 };
@@ -457,7 +457,7 @@ $('obar').addEventListener('pointerup',e=>{if(!obBtn)return;const b=obBtn;b.clas
 ['pointerleave','pointercancel'].forEach(ev=>$('obar').addEventListener(ev,()=>{if(obT){clearTimeout(obT);obT=null}if(obBtn){obBtn.classList.remove('hold');obBtn=null}}));
 $('obar').addEventListener('contextmenu',e=>e.preventDefault());
 function priceAt(o,stage){const p1=Math.round(o.reg*o.promo),p2=Math.round(o.reg*o.sdp),ns=(o.neg||[]).reduce((a,x)=>a+x.a,0);return [o.reg,p1,p2,p2-ns][Math.min(stage,(o.neg&&o.neg.length)?3:2)]}
-function stageLab(st){return ['1 year price',"This month's price",'Same day price','Your price'][st]}
+function stageLab(st){return ['1 year price',"This month's price",'Efficiency promotion','Your price'][st]}
 function openCompare(){
   syncOut();
   const n=S.opts.length,cols=`minmax(150px,.8fr) repeat(${n},minmax(0,1fr))`;
@@ -535,7 +535,7 @@ function setMode(k){MODE=k;document.querySelectorAll('#seg button').forEach(b=>b
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.k)});
 const DM={promo:'dec',sdp:'dec'};
 const DLAB={promo:{dec:'Decimal of the 1 year price (type 0.95)',price:'Monthly promo price in dollars',off:'Dollars off the 1 year price'},
-            sdp:{dec:'Decimal of the 1 year price (type 0.85)',price:'Same day price in dollars',off:'Dollars off the monthly promo price'}};
+            sdp:{dec:'Decimal of the 1 year price (type 0.85)',price:'Efficiency promotion in dollars',off:'Dollars off the monthly promo price'}};
 const tidy=m=>String(+m.toFixed(4));
 function readDrop(k,reg,base,fallback){
   const v=$('i_'+k).value;if(!v.trim())return{m:fallback};
@@ -546,8 +546,8 @@ function readDrop(k,reg,base,fallback){
 }
 function drafts(reg){
   const a=readDrop('promo',reg,reg,S.promo);if(a.bad)return{bad:'Monthly promo: '+a.bad,promo:S.promo,sdp:S.sdp};
-  const b=readDrop('sdp',reg,Math.round(reg*a.m),S.sdp);if(b.bad)return{bad:'Same day: '+b.bad,promo:a.m,sdp:S.sdp};
-  let bad='';if(a.m>1)bad='Monthly promo is above the 1 year price';else if(b.m>=a.m)bad='Same day price has to be below the monthly promo price';
+  const b=readDrop('sdp',reg,Math.round(reg*a.m),S.sdp);if(b.bad)return{bad:'Efficiency promotion: '+b.bad,promo:a.m,sdp:S.sdp};
+  let bad='';if(a.m>1)bad='Monthly promo is above the 1 year price';else if(b.m>=a.m)bad='Efficiency promotion has to be below the monthly promo price';
   return{promo:a.m,sdp:b.m,bad};
 }
 function fillDrop(k,reg,D){
@@ -581,7 +581,7 @@ function preview(){
   const D=drafts(reg);showDrops(reg,D);sumDrops(reg,D);ladder();err.textContent='';
   if(!T||T.bad){$('vMeter').innerHTML='';if(T)err.textContent=T.bad;['vNew','vAdd','vTot'].forEach(i=>$(i).textContent='–');$('vAddPct').textContent='';$('vTotPct').textContent='';return}
   const nw=T.nw;
-  if(nw>=Math.round(reg*D.sdp))err.textContent='Negotiated price has to be below the same day price';
+  if(nw>=Math.round(reg*D.sdp))err.textContent='Negotiated price has to be below the efficiency promotion';
   else if(nw<=0)err.textContent='That takes the price to zero';
   const cur=Math.round(reg*D.sdp)-(reg===S.reg?negSum():0),add=cur-nw;
   $('vNew').textContent=plain(nw);
@@ -596,7 +596,7 @@ function preview(){
 function ladder(){
   const reg=num($('eReg').value)||S.reg,D=drafts(reg),ok=!D.bad,ns=reg===S.reg?negSum():0;
   const p1=Math.round(reg*(ok?D.promo:S.promo)),p2=Math.round(reg*(ok?D.sdp:S.sdp));
-  const st=[{lab:'1 year price',price:reg},{lab:"This month's price",price:p1},{lab:'Same day price',price:p2}];
+  const st=[{lab:'1 year price',price:reg},{lab:"This month's price",price:p1},{lab:'Efficiency promotion',price:p2}];
   if(ns)st.push({lab:'Your price',price:p2-ns});
   const nm=($('eName').value.trim())||S.opts[S.cur].name;
   $('eLad').innerHTML=st.map((s,i)=>`<li><span>${i+1}. ${esc(s.lab)}</span><b class="num">${plain(s.price)}</b></li>`).join('');
@@ -654,7 +654,7 @@ function apply(){
   if(D.bad){$('aDrops').open=true;$('dErr').textContent=D.bad;$('dErr').scrollIntoView({block:'center'});return false}
   const T=target(r0);
   if(T&&T.bad){$('aNeg').open=true;$('err').textContent=T.bad;return false}
-  if(T){$('aNeg').open=true;if(T.nw>=Math.round(r0*D.sdp)){$('err').textContent='Negotiated price has to be below the same day price';return false}if(T.nw<=0){$('err').textContent='That takes the price to zero';return false}}
+  if(T){$('aNeg').open=true;if(T.nw>=Math.round(r0*D.sdp)){$('err').textContent='Negotiated price has to be below the efficiency promotion';return false}if(T.nw<=0){$('err').textContent='That takes the price to zero';return false}}
   if(d!=null&&(d<0||d>100)){$('aJob').open=true;$('jErr').textContent='Deposit should be between 0 and 100';return false}
   if(reg&&reg>0&&reg!==S.reg){
     const keepM=S.neg.length?(p2()-negSum())/S.reg:null;
