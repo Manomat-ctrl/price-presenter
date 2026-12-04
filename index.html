@@ -232,6 +232,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 .ebar button{min-height:46px;padding:0 18px;border-radius:12px;border:0;font-weight:800;font-size:17px;cursor:pointer}
 .ebar .cn{justify-self:start;background:transparent;color:#17703f}
 .ebar .sv{justify-self:end;background:#17703f;color:#fff;padding:0 26px}
+.pio{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:12px 18px;margin:0 0 16px;border-radius:16px;border:1.5px solid #17703f;background:#fff;color:#17703f;cursor:pointer;text-align:left}
+.pio b{font-size:17px}.pio span{font-size:13px;color:#5d7266;font-weight:600}
 .ewrap{max-width:820px;margin:0 auto;padding:20px max(3vw,16px) 60px}
 .now{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 6px 16px}
 .now span{font-size:14px;color:#5d7266;font-weight:600}
@@ -297,6 +299,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 <div class="tabs" id="tabs" role="tablist" aria-label="Options"></div>
 <div class="ewrap">
   <div class="now"><span id="nowLab">Showing now</span><b class="num" id="nowVal"></b></div>
+  <button type="button" class="pio" id="openCalc"><b>Price it out</b><span>Calculator with every drop, tied to this presentation</span></button>
   <div class="grp" id="grp"><span class="dot" id="grpDot"></span><div><b id="grpName">Option A</b><span>Everything in this box is only for this option</span></div></div>
   <div class="gbox" id="gbox">
   <details class="acc" name="ed" id="aOptD">
@@ -362,6 +365,44 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 </form>
 </div>
 
+<div id="calc" hidden>
+<style>
+#calc{min-height:100vh;background:#f2f4f3;color:#14261c}
+.cbar{background:#fff;border-bottom:1px solid #dfe6e2;padding:calc(10px + env(safe-area-inset-top)) max(3vw,16px) 10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;position:sticky;top:0;z-index:3}
+.cbar h2{margin:0;font-size:18px;text-align:center}.cbar .note{display:block;font-size:12px;color:#b4232f;font-weight:700;text-align:center}
+.cbar button{justify-self:start;min-height:46px;padding:0 16px;border-radius:12px;border:0;background:transparent;color:#17703f;font-weight:800;font-size:17px;cursor:pointer}
+.cwrap{max-width:820px;margin:0 auto;padding:16px max(3vw,16px) 60px}
+.ctabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.crw{background:#fff;border:1px solid #dfe6e2;border-radius:16px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.crw.plan{background:#fafbfa;border-style:dashed}
+.crw .rl{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:800}
+.crw .chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef7f1;color:#17703f}
+.crw.plan .chip{background:#f1f1ee;color:#5d7266}
+.crw input{width:96px;height:52px;border:1.5px solid #dfe6e2;border-radius:12px;text-align:center;font-size:20px;font-weight:800;color:#0c3d24;background:#fff}
+.crw input.wide{width:150px}
+.crw .pr{font-size:clamp(24px,3vw,32px);font-weight:800}
+.crw .dl{font-size:14px;color:#5d7266;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 14px}
+.crw .dl .d{color:#b4232f;font-weight:800}
+.crw .mt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;border-top:1px solid #eef2ef;padding-top:8px;font-size:14px;color:#5d7266;font-weight:600}
+.crw .mt b{color:#14261c}.crw .mt .lo{color:#b4232f}
+.crw .act{margin-left:auto;display:flex;gap:6px}
+.crw .act button{min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid #dfe6e2;background:#fff;color:#14261c;font-weight:700;font-size:14px;cursor:pointer}
+.crw .act .go{background:#17703f;border-color:#17703f;color:#fff}
+.crw .act .rm{color:#b4232f}
+.crw .er{grid-column:1/-1;color:#b4232f;font-size:13px;font-weight:700}
+.crw .er:empty{display:none}
+.cadd{width:100%;min-height:50px;border-radius:12px;border:1.5px dashed #17703f;background:#fff;color:#17703f;font-weight:800;font-size:16px;cursor:pointer}
+.chint{font-size:13px;color:#5d7266;margin:12px 4px 0}
+</style>
+<div class="cbar"><button type="button" id="calcBack">Back to edit</button><div><h2>Price it out</h2><span class="note">Customer can't see this page</span></div><span></span></div>
+<div class="cwrap">
+  <div class="ctabs" id="ctabs"></div>
+  <div id="crows"></div>
+  <button type="button" class="cadd" id="cAdd">+ Plan another drop</button>
+  <p class="chint">Steps 1 to 3 are what the customer sees, and any drop you add to the presentation becomes the next step. Planned drops stay here until you tap Add to presentation. Every change updates the presentation right away.</p>
+</div>
+</div>
+
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -383,8 +424,8 @@ if(!S.plan)S.plan='std';if(S.cmpDiff==null)S.cmpDiff=false;
 const plan=()=>PLANS.find(p=>p.k===S.plan)||PLANS[0];
 if(!Array.isArray(S.opts)||!S.opts.length){S.opts=[{name:'Option A',reg:S.reg,promo:S.promo,sdp:S.sdp,neg:S.neg}];S.cur=0}
 if(!(S.cur>=0&&S.cur<S.opts.length))S.cur=0;
-function syncOut(){Object.assign(S.opts[S.cur],{reg:S.reg,promo:S.promo,sdp:S.sdp,neg:S.neg})}
-function loadOpt(i,noSync){if(!noSync)syncOut();S.cur=i;const o=S.opts[i];S.reg=o.reg;S.promo=o.promo;S.sdp=o.sdp;S.neg=o.neg||[]}
+function syncOut(){Object.assign(S.opts[S.cur],{reg:S.reg,promo:S.promo,sdp:S.sdp,neg:S.neg,planned:S.planned})}
+function loadOpt(i,noSync){if(!noSync)syncOut();S.cur=i;const o=S.opts[i];S.reg=o.reg;S.promo=o.promo;S.sdp=o.sdp;S.neg=o.neg||[];S.planned=Array.isArray(o.planned)?o.planned:[0.83,0.80]}
 loadOpt(S.cur,true);
 const store=()=>{syncOut();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -440,7 +481,7 @@ function bar(){
 function go(d){const n=stages().length,s=S.stage+d;if(s<0||s>=n)return;S.stage=s;store();const st=document.querySelector('.stage');st.classList.remove('goL','goR');void st.offsetWidth;st.classList.add(d>0?'goL':'goR');render()}
 $('prev').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cmp').hidden){$('cmp').hidden=true;bar();return}if(!$('edit').hidden||!$('confirm').hidden||!$('cmp').hidden||!$('planM').hidden||!$('depM').hidden)return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cmp').hidden){$('cmp').hidden=true;bar();return}if(!$('calc').hidden||!$('edit').hidden||!$('confirm').hidden||!$('cmp').hidden||!$('planM').hidden||!$('depM').hidden)return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
 
 // swipe
 let sx=null,sy=null;
@@ -632,13 +673,84 @@ function refill(){
   optList();ladder();preview();
 }
 $('tabs').addEventListener('click',e=>{
-  if(e.target.closest('#addOpt')){if(!apply())return;syncOut();S.opts.push({name:letterName(),reg:S.reg,promo:S.promo,sdp:S.sdp,neg:[]});loadOpt(S.opts.length-1);store();refill();flash();return}
+  if(e.target.closest('#addOpt')){if(!apply())return;syncOut();S.opts.push({name:letterName(),reg:S.reg,promo:S.promo,sdp:S.sdp,neg:[],planned:S.planned.slice()});loadOpt(S.opts.length-1);store();refill();flash();return}
   const t=e.target.closest('[data-tab]');if(!t)return;const i=+t.dataset.tab;if(i===S.cur||!apply())return;loadOpt(i);store();refill();flash();
 });
 function flash(){const g=$('gbox');g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}
 $('eName').addEventListener('input',()=>{const v=$('eName').value.trim()||('Option '+'ABCD'[S.cur]);const tn=document.querySelector('.tab.on .tn');if(tn)tn.textContent=v;$('grpName').textContent='Editing '+v;ladder()});
 $('delOpt').addEventListener('click',()=>{if(S.opts.length<2)return;if(!$('delOpt').dataset.sure){$('delOpt').dataset.sure=1;$('delOpt').textContent='Tap again to remove '+S.opts[S.cur].name;return}
   delete $('delOpt').dataset.sure;$('delOpt').textContent='Remove this option';S.opts.splice(S.cur,1);loadOpt(Math.max(0,S.cur-1),true);store();refill();flash()});
+// ---- built-in calculator, tied to the presentation ----
+const rateOf=q=>q>=83?12:q>=80?10:q>=72?Math.floor(q+1e-9)-70:null;
+function ladderNow(){
+  const reg=S.reg,p1=Math.round(reg*S.promo),p2=Math.round(reg*S.sdp);let run=p2;
+  const applied=S.neg.map(n=>{run-=n.a;return run});
+  return{reg,p1,p2,applied};
+}
+function rowsData(){
+  const L=ladderNow(),rows=[{k:'reg',lab:'1 year price',chip:'Step 1',price:L.reg}];
+  rows.push({k:'promo',lab:'Monthly promotion',chip:'Step 2',price:L.p1,m:S.promo});
+  rows.push({k:'sdp',lab:'Efficiency promotion',chip:'Step 3',price:L.p2,m:S.sdp});
+  L.applied.forEach((p,i)=>rows.push({k:'a'+i,lab:(S.neg[i].l||'Additional savings'),chip:i===L.applied.length-1?'Customer sees now (Your price)':'Applied drop '+(i+1),price:p,m:p/L.reg,applied:true}));
+  S.planned.forEach((m,j)=>rows.push({k:'p'+j,lab:'Planned drop',chip:'Not shown yet',price:Math.round(L.reg*m),m,plan:true}));
+  return rows;
+}
+const tidy2=m=>String(+(m).toFixed(4));
+function calcRender(){
+  const c=OCOL[S.cur%4];
+  $('ctabs').innerHTML=S.opts.length>1?S.opts.map((o,i)=>`<button type="button" class="tab ${i===S.cur?'on':''}" data-ct="${i}" style="${i===S.cur?'background:'+OCOL[i%4]:''}"><span class="dot" style="background:${i===S.cur?'#fff':OCOL[i%4]}"></span><span>${esc(o.name)}</span></button>`).join(''):'';
+  $('crows').innerHTML=rowsData().map(r=>`<div class="crw ${r.plan?'plan':''}" data-k="${r.k}">
+    <div class="rl"><span>${esc(r.lab)}</span><span class="chip">${esc(r.chip)}</span></div>
+    ${r.k==='reg'?`<input class="wide" inputmode="decimal" data-in="reg" value="${fmt(r.price)}" aria-label="1 year price">`:`<input inputmode="decimal" data-in="${r.k}" value="${tidy2(r.m)}" aria-label="${esc(r.lab)} decimal of book">`}
+    <div class="pr num" data-v="pr"></div><div></div>
+    <div class="dl" style="grid-column:2/-1" data-v="dl"></div>
+    <div class="mt" data-v="mt"></div>
+    <div class="er" data-v="er"></div>
+  </div>`).join('');
+  calcValues();
+}
+function calcValues(){
+  const rows=rowsData();let prev=null;
+  rows.forEach(r=>{
+    const el=document.querySelector(`.crw[data-k="${r.k}"]`);if(!el)return;
+    el.querySelector('[data-v=pr]').textContent=plain(r.price);
+    const q=r.price/S.reg*100,rt=rateOf(q);
+    if(r.k==='reg'){el.querySelector('[data-v=dl]').innerHTML='';el.querySelector('[data-v=mt]').innerHTML=`<span>Book price</span><span class="num">You earn <b>${plain(r.price*12/100)}</b> at 12%</span>`;prev=r.price;return}
+    const d=prev-r.price,stepPct=prev?d/prev*100:0;
+    el.querySelector('[data-v=dl]').innerHTML=`<span class="d num">${d>=0?'−':'+'}${plain(Math.abs(d))}</span><span class="num">${pct(stepPct)} off last price</span><span class="num">Say about ${plain(Math.round(Math.abs(d)/50)*50)}</span>`;
+    const acts=r.plan?`<span class="act"><button type="button" class="go" data-apply="${r.k}">Add to presentation</button><button type="button" class="rm" data-rmp="${r.k}">Remove</button></span>`:(r.applied?`<span class="act"><button type="button" class="rm" data-rma="${r.k}">Remove</button></span>`:'');
+    el.querySelector('[data-v=mt]').innerHTML=`<span class="num">${(Math.round(q*10)/10)}% of book · ${plain(S.reg-r.price)} off</span>`+(rt==null?`<b class="lo">Below your 72% limit</b>`:`<span class="num">You earn <b>${plain(r.price*rt/100)}</b> at ${rt}%</span>`)+acts;
+    prev=r.price;
+  });
+}
+function rebuildNeg(prices){const p2=Math.round(S.reg*S.sdp);S.neg=prices.map((p,i)=>({l:(S.neg[i]&&S.neg[i].l)||'Additional savings',a:(i?prices[i-1]:p2)-p}))}
+function calcInput(k,v,el){
+  const er=el.closest('.crw').querySelector('[data-v=er]');er.textContent='';
+  const L=ladderNow();
+  if(k==='reg'){const n=num(v);if(!n||n<=0)return;const old=S.reg,ap=L.applied.map(p=>p/old);S.reg=n;rebuildNeg(ap.map(m=>Math.round(n*m)))}
+  else{
+    const m=dec(v);if(m==null){er.textContent='Type a decimal like 0.83';return}
+    const price=Math.round(S.reg*m);
+    if(k==='promo'){if(m>1){er.textContent='Above the 1 year price';return}if(m<=S.sdp){er.textContent='Has to stay above the efficiency promotion';return}S.promo=m}
+    else if(k==='sdp'){if(m>=S.promo){er.textContent='Has to stay below the monthly promotion';return}if(L.applied.length&&price<=L.applied[0]){er.textContent='Has to stay above your first applied drop';return}S.sdp=m;rebuildNeg(L.applied)}
+    else if(k[0]==='a'){const i=+k.slice(1),hi=i?L.applied[i-1]:L.p2,lo=L.applied[i+1];if(price>=hi){er.textContent='Has to be below the price above it';return}if(lo!=null&&price<=lo){er.textContent='Has to stay above the drop below it';return}const ap=L.applied.slice();ap[i]=price;rebuildNeg(ap)}
+    else if(k[0]==='p'){S.planned[+k.slice(1)]=m}
+  }
+  store();calcValues();render();
+}
+$('crows').addEventListener('input',e=>{const k=e.target.dataset.in;if(k)calcInput(k,e.target.value,e.target)});
+$('crows').addEventListener('click',e=>{
+  const ap=e.target.closest('[data-apply]'),rp=e.target.closest('[data-rmp]'),ra=e.target.closest('[data-rma]');
+  if(ap){const j=+ap.dataset.apply.slice(1),L=ladderNow(),last=L.applied.length?L.applied[L.applied.length-1]:L.p2,price=Math.round(S.reg*S.planned[j]);
+    if(price>=last){ap.closest('.crw').querySelector('[data-v=er]').textContent='Has to be below the price the customer sees now ('+plain(last)+')';return}
+    S.neg.push({l:'Additional savings',a:last-price});S.planned.splice(j,1);S.stage=3;store();calcRender();render();return}
+  if(rp){S.planned.splice(+rp.dataset.rmp.slice(1),1);store();calcRender();return}
+  if(ra){const i=+ra.dataset.rma.slice(1),L=ladderNow(),ap2=L.applied.slice();ap2.splice(i,1);rebuildNeg(ap2);if(!S.neg.length&&S.stage>2)S.stage=2;store();calcRender();render();return}
+});
+$('cAdd').addEventListener('click',()=>{const L=ladderNow(),lows=[L.p2/S.reg].concat(L.applied.map(p=>p/S.reg),S.planned);const low=Math.min(...lows);S.planned.push(Math.max(0.5,+(low-0.02).toFixed(2)));store();calcRender()});
+$('ctabs').addEventListener('click',e=>{const t=e.target.closest('[data-ct]');if(!t)return;const i=+t.dataset.ct;if(i===S.cur)return;loadOpt(i);store();calcRender();render()});
+$('openCalc').addEventListener('click',()=>{if(!apply())return;$('edit').hidden=true;$('calc').hidden=false;window.scrollTo(0,0);calcRender()});
+$('calcBack').addEventListener('click',()=>{$('calc').hidden=true;$('edit').hidden=false;window.scrollTo(0,0);refill()});
 function openEdit(){
   $('eLab').value='';setMode('dec');
   $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eDep').value=S.dep;$('eTitle').value=S.title;$('eFor').value=S.who;
