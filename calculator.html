@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Price Drops">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="calculator.webmanifest">
+<link rel="apple-touch-icon" href="calc-180.png">
+<link rel="icon" href="calc-192.png">
+<title>Price Drop Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, quick pocket tool
+   IDEA: a printed card with the ladder of rungs
+   PICTURE: the ladder itself, big prices stepping down
+   COLOUR and TYPE: deep sea ground, sky, white, signal pink; Hanken Grotesk
+   LAYOUT: sticker input on top, ladder below, one column on phone */
+:root{color-scheme:light dark;--bg:#0a2540;--card:#10305a;--line:#24507f;--ink:#ffffff;--soft:#b9d6ef;--sky:#8fd3ff;--pink:#ff5c8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(20px,4vw,40px) max(4vw,16px) 48px}
+input,button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+h1{font-weight:300;font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0 0 18px;text-wrap:balance}
+.stk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.stk label{display:block;color:var(--soft);font-size:14px;margin-bottom:6px}
+.money{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--sky);padding-bottom:4px}
+.money span{font-size:clamp(30px,8vw,44px);font-weight:300;color:var(--sky)}
+#sticker{flex:1;width:100%;background:transparent;border:0;font-size:clamp(30px,8vw,44px);font-weight:600;padding:4px 0;outline:none}
+#sticker::placeholder{color:#5f86ad}
+.hint{color:var(--soft);font-size:14px;margin:8px 0 0}
+</style>
+<h1>Price drop calculator</h1>
+<div class="stk">
+  <label for="sticker">Sticker price (100%)</label>
+  <div class="money"><span>$</span><input id="sticker" inputmode="decimal" autocomplete="off" placeholder="30,000" aria-label="Sticker price in dollars"></div>
+  <p class="hint">Type the full sticker. Every rung below updates as you type.</p>
+</div>
+
+<style>
+.ladder{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+.rung{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+.rung.top{background:transparent;border-style:dashed}
+.pct{display:flex;align-items:center;gap:2px;grid-row:span 2}
+.pct input{width:64px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-size:20px;font-weight:600}
+.pct b{font-size:18px;color:var(--soft);font-weight:400}
+.price{font-size:clamp(26px,6.5vw,36px);font-weight:600;line-height:1.1}
+.drop{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft);font-size:15px}
+.drop .d{color:var(--pink);font-weight:700;font-size:17px}
+.drop .say{color:var(--ink)}
+.meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:14px;color:var(--soft)}
+.meta strong{color:var(--sky);font-weight:600}
+.meta .lo{color:var(--pink);font-weight:700}
+.wrap{padding-top:calc(clamp(20px,4vw,40px) + env(safe-area-inset-top))}
+.x{margin-left:auto;background:none;border:0;color:var(--soft);min-height:32px;padding:0 4px;cursor:pointer;font-size:14px;text-decoration:underline}
+.top .price{color:var(--soft)}
+</style>
+<ol class="ladder" id="ladder"></ol>
+
+<style>
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.acts button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+.acts .pri{background:var(--sky);color:#0a2540;border-color:var(--sky)}
+.note{color:var(--soft);font-size:13px;margin-top:22px;line-height:1.5}
+</style>
+<div class="acts">
+  <button class="pri" id="add" type="button">Add a rung</button>
+  <button id="reset" type="button">Reset to 90 / 85 / 82 / 80</button>
+  <button id="copy" type="button">Copy ladder</button>
+</div>
+<p class="note">Each rung shows the dollar drop from the rung above, that drop as a % of the last price, the total off sticker, and your commission at that price. "Say about" rounds the drop to the nearest $50. Commission: 83% of sticker and up pays 12%, 80 to 82% pays 10%, then 1% less per point down to 2% at 72%. Below 72% is past your limit.</p>
+
+</div>
+<script>
+{
+const DEF=[90,85,82,80];
+const KEY='price-drop-v1';
+const $=id=>document.getElementById(id);
+const st=$('sticker'),ol=$('ladder');
+let rungs=DEF.slice();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(Array.isArray(s.r)&&s.r.length)rungs=s.r;if(s.p)st.value=s.p}}catch(e){}
+
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const fmt2=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pf=n=>(Math.round(n*100)/100).toString()+'%';
+function sticker(){const v=parseFloat(String(st.value).replace(/[^0-9.]/g,''));return isFinite(v)&&v>0?v:0}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({r:rungs,p:st.value}))}catch(e){}}
+
+function rate(p){if(p>=83)return 12;if(p>=80)return 10;if(p>=72)return Math.floor(p+1e-9)-70;return null}
+function earnHtml(p,price){const r=rate(p);return r==null?'<b class="lo">Below your 72% limit</b>':'You earn <strong>'+fmt(price*r/100)+'</strong> at '+r+'%'}
+function render(){
+  const S=sticker();
+  let prev=S,prevP=100;
+  let html=`<li class="rung top"><div class="pct"><b>100%</b></div><div class="price num">${S?fmt(S):'$0'}</div><div class="drop">Sticker</div></li>`;
+  html+=rungs.map((p,i)=>{
+    const price=S*p/100, d=prev-price, stepPct=prevP>0?(prevP-p)/prevP*100:0, off=S-price;
+    const say=Math.round(d/50)*50;
+    prev=price;prevP=p;
+    return `<li class="rung"><div class="pct"><input type="number" inputmode="decimal" step="0.5" min="1" max="100" value="${p}" data-i="${i}" aria-label="Rung ${i+1} percent of sticker"><b>%</b></div>
+      <div class="price num">${fmt(price)}</div>
+      <div class="drop"><span class="d num">${d>=0?'−':'+'}${fmt2(Math.abs(d))}</span><span class="num">${pf(stepPct)} off last price</span><span class="say num">Say about ${fmt(Math.abs(say))}</span></div>
+      <div class="meta"><span class="num">Total off sticker <strong>${fmt(off)}</strong> (${pf(100-p)})</span><span class="num">${earnHtml(p,price)}</span><button class="x" type="button" data-del="${i}" aria-label="Remove rung ${i+1}">Remove</button></div></li>`;
+  }).join('');
+  ol.innerHTML=html;
+}
+
+function liveUpdate(){
+  // update numbers without rebuilding inputs (keeps focus while typing)
+  const S=sticker();let prev=S,prevP=100;
+  const items=ol.querySelectorAll('.rung');
+  items[0].querySelector('.price').textContent=S?fmt(S):'$0';
+  rungs.forEach((p,i)=>{
+    const li=items[i+1];if(!li)return;
+    const price=S*p/100,d=prev-price,stepPct=prevP>0?(prevP-p)/prevP*100:0,off=S-price;
+    const say=Math.round(d/50)*50;
+    prev=price;prevP=p;
+    li.querySelector('.price').textContent=fmt(price);
+    const sp=li.querySelectorAll('.drop span');
+    sp[0].textContent=(d>=0?'−':'+')+fmt2(Math.abs(d));
+    sp[1].textContent=pf(stepPct)+' off last price';
+    sp[2].textContent='Say about '+fmt(Math.abs(say));
+    const m=li.querySelectorAll('.meta span');
+    m[0].innerHTML='Total off sticker <strong></strong> ('+pf(100-p)+')';m[0].querySelector('strong').textContent=fmt(off);
+    m[1].innerHTML=earnHtml(p,price);
+  });
+}
+
+st.addEventListener('input',()=>{liveUpdate();save()});
+st.addEventListener('blur',()=>{const S=sticker();if(S)st.value=S.toLocaleString('en-US');save()});
+ol.addEventListener('input',e=>{
+  const i=e.target.dataset.i;if(i==null)return;
+  const v=parseFloat(e.target.value);if(!isFinite(v))return;
+  rungs[+i]=v;liveUpdate();save();
+});
+ol.addEventListener('click',e=>{
+  const i=e.target.dataset.del;if(i==null)return;
+  rungs.splice(+i,1);render();save();
+});
+$('add').addEventListener('click',()=>{
+  const last=rungs.length?rungs[rungs.length-1]:100;
+  rungs.push(Math.max(1,last-2));render();save();
+});
+$('reset').addEventListener('click',()=>{rungs=DEF.slice();render();save()});
+$('copy').addEventListener('click',async()=>{
+  const S=sticker();let prev=S;
+  const lines=['Sticker 100%: '+fmt(S)].concat(rungs.map(p=>{const price=S*p/100,d=prev-price;prev=price;return p+'%: '+fmt(price)+' (drop '+fmt(d)+')'}));
+  const b=$('copy');
+  try{await navigator.clipboard.writeText(lines.join('\n'));b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}
+  setTimeout(()=>b.textContent='Copy ladder',1500);
+});
+
+render();
+}
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+</body>
+</html>
