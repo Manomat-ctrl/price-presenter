@@ -91,32 +91,37 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 <button class="arr r" id="next" type="button" aria-label="Next">›</button>
 
 <style>
-.plans{position:fixed;left:0;right:0;bottom:0;z-index:5;height:var(--bh);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch;padding:18px max(4vw,24px,calc((100vw - 1180px)/2)) max(18px,env(safe-area-inset-bottom));background:#06200fd9;border-top:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.plans{position:fixed;left:0;right:0;bottom:0;z-index:5;height:var(--bh);display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch;padding:18px max(4vw,24px,calc((100vw - 1180px)/2)) max(18px,env(safe-area-inset-bottom));background:#06200fd9;border-top:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .plan{background:var(--glass);border:1px solid var(--edge);border-radius:20px;padding:16px 24px;display:flex;flex-direction:column;justify-content:center}
 .plan h2{margin:0;font-size:18px;font-weight:600;color:var(--mint)}
-.plan .pv{font-size:clamp(32px,3.6vw,50px);font-weight:300;line-height:1.1;margin:4px 0 2px}
+.plan .pv{font-size:clamp(30px,3.2vw,46px);font-weight:300;line-height:1.1;margin:4px 0 2px}
 .plan .pv small{font-size:.42em;color:var(--soft);font-weight:400}
-.plan .row{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--soft);border-top:1px solid var(--edge);padding-top:8px;margin-top:8px}
+.plan .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;color:var(--soft);border-top:1px solid var(--edge);padding-top:8px;margin-top:8px}
 .plan .row b{color:var(--ink);font-weight:600}
 .plan .fine{font-size:13px;color:var(--soft);margin-top:6px}
+.plan.dep .pv small{margin-left:6px}
+.plan.dep .row b{font-size:clamp(18px,1.7vw,22px);font-weight:700}
 .plan,.hrow{position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .plan{overflow:hidden}
 [data-hold]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--mint);transform:scaleX(0);transform-origin:left;pointer-events:none}
 [data-hold].holding::after{transform:scaleX(1);transition:transform 1.5s linear}
 .hrow{border-radius:8px}
-@media(max-width:640px){:root{--bh:330px}.plans{grid-template-columns:minmax(0,1fr);gap:10px}.plan .fine{display:none}.stage{padding:8px 50px 16px}}
+@media(max-width:640px){:root{--bh:440px}.plans{grid-template-columns:minmax(0,1fr);gap:10px}.plan .fine{display:none}.stage{padding:8px 50px 16px}}
 </style>
 <footer class="plans">
+  <article class="plan dep" data-hold="dep">
+    <h2>Deposit today</h2>
+    <div class="pv num" id="pDep"></div>
+    <div class="row"><span>Remaining balance</span><b class="num" id="pBal"></b></div>
+  </article>
   <article class="plan">
     <h2>1 year, 0% interest</h2>
     <div class="pv num" id="p12"></div>
-    <div class="row hrow" data-hold="dep"><span>Deposit today</span><b class="num" id="pDep"></b></div>
-    <div class="fine">Projected monthly payment<span id="pBal" hidden></span></div>
+    <div class="fine">Projected monthly payment on the remaining balance</div>
   </article>
   <article class="plan" data-hold="plan">
     <h2>Low monthly payment</h2>
     <div class="pv num" id="pMo"></div>
-    <div class="row hrow" data-hold="dep"><span>Deposit today</span><b class="num" id="pDep2"></b></div>
     <div class="fine" id="pPlan">Subject to credit approval.</div>
   </article>
 </footer>
@@ -394,7 +399,7 @@ const stages=()=>{
 };
 
 // smooth number roll
-const shown={big:null,m12:null,mo:null};
+const shown={big:null,m12:null,mo:null,dep:null};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function roll(key,el,to,cents,suffix){
   const from=shown[key]==null?to:shown[key];shown[key]=to;
@@ -422,11 +427,10 @@ function render(){
   }
   $('rc').innerHTML=h;
   roll('m12',$('p12'),bal/12,true,'<small> /month</small>');
-  $('pDep').textContent=plain(dep);
+  roll('dep',$('pDep'),dep,false,(Math.abs(S.dep-Math.round(S.dep))<0.05?'<small>'+Math.round(S.dep)+'% down</small>':''));
   $('pBal').textContent=plain(bal);
   roll('mo',$('pMo'),bal*plan().f,true,'<small> /month</small>');
   $('pPlan').textContent=plan().note;
-  $('pDep2').textContent=plain(dep);
   $('prev').disabled=S.stage===0;$('next').disabled=S.stage===st.length-1;
 }
 function bar(){
