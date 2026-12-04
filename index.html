@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Investment">
+<meta name="theme-color" content="#0a2e1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Your Investment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet confidence, a jeweller's price card set on deep green velvet
+   IDEA: one number on stage at a time; each reveal rolls it down and adds a saving line
+   PICTURE: the large light-weight total, centred, with the two payment plans resting at the bottom
+   COLOUR and TYPE: forest green ground, white numerals, mint accents; Manrope 200 to 800
+   LAYOUT: full-screen stage on iPad; swipe or tap the edge arrows; edit is a separate page */
+:root{--bh:206px;color-scheme:dark;--g1:#0a2e1f;--g2:#114a31;--ink:#ffffff;--soft:#a9cdb9;--mint:#7fe0a8;--glass:#ffffff12;--edge:#ffffff26;--warn:#ff8a95}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 30%,var(--g2),var(--g1) 70%);background-attachment:fixed;color:var(--ink);font:17px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.cur{font-size:.42em;font-weight:400;vertical-align:.95em;margin-right:.08em;opacity:.6}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="present">
+<style>
+#present{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);padding-bottom:var(--bh);position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.top{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(26px + env(safe-area-inset-top)) max(4vw,24px,env(safe-area-inset-right)) 0 max(4vw,24px,env(safe-area-inset-left));gap:16px}
+.top h1{margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:600;line-height:1.2}
+.top p{margin:2px 0 0;color:var(--soft);font-size:17px}
+.obar{position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:999px;background:#ffffff10;border:1px solid var(--edge);-webkit-touch-callout:none;touch-action:none;user-select:none;-webkit-user-select:none;max-width:calc(100vw - 400px);overflow-x:auto}
+.ob{position:relative;overflow:hidden;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:var(--soft);font-weight:700;font-size:17px;white-space:nowrap;cursor:pointer;transition:background .25s,color .25s}
+.ob.on{background:var(--mint);color:#0a2e1f}
+.ob::before{content:"";position:absolute;inset:0;background:#ffffff40;transform:scaleX(0);transform-origin:left}
+.ob.hold::before{transform:scaleX(1);transition:transform 1.5s linear}
+.ob span{position:relative}
+@media(max-width:900px){.obar{position:static;transform:none;margin:0 auto;max-width:100%}}
+.top{position:relative}
+.hold{flex:none;width:56px;height:56px;margin:-10px -10px 0 0;border:0;background:transparent;-webkit-touch-callout:none;touch-action:none}
+.hold svg{width:100%;height:100%}
+.hold .dot{fill:#ffffff1f}
+.hold .ring{fill:none;stroke:#ffffffcc;stroke-width:3;stroke-dasharray:126;stroke-dashoffset:126;transform:rotate(-90deg);transform-origin:50% 50%}
+.hold.on .ring{transition:stroke-dashoffset 1.4s linear;stroke-dashoffset:0}
+</style>
+<header class="top">
+  <div><h1 id="tTitle">Your new bathroom</h1><p id="tFor"></p></div>
+  <div class="obar" id="obar" hidden role="tablist" aria-label="Options"></div>
+  <button class="hold" id="hold" type="button" aria-label="Press and hold to edit"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="dot" cx="28" cy="28" r="4"/><circle class="ring" cx="28" cy="28" r="20"/></svg></button>
+</header>
+
+<style>
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 90px 20px;overflow:auto}
+.stage.goL{animation:goL .45s ease}.stage.goR{animation:goR .45s ease}
+@keyframes goL{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes goR{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.slab{font-size:clamp(20px,2vw,28px);font-weight:600;color:var(--mint);transition:opacity .25s}
+.big{font-size:clamp(64px,min(12.5vw,18vh),190px);font-weight:200;line-height:1.05;letter-spacing:-.02em;margin:6px 0 12px}
+.sub{font-size:17px;color:var(--soft)}
+.rc{list-style:none;margin:clamp(12px,2.4vh,26px) 0 0;padding:0;width:min(540px,100%)}
+.rc li{display:flex;justify-content:space-between;gap:28px;padding:clamp(6px,1vh,10px) 2px;border-top:1px solid var(--edge);font-size:clamp(17px,1.5vw,21px);animation:in .5s ease both}
+.rc .lab{color:var(--soft);font-weight:600;text-align:left}
+.rc .reg .amt{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--warn);text-decoration-thickness:2px}
+.rc .sv .amt{color:var(--mint);font-weight:700}
+.rc .tot{font-weight:800}.rc .tot .lab{color:var(--ink)}.rc .tot .amt{color:var(--mint)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fade{opacity:0}
+.arr{position:absolute;top:calc(50% - var(--bh)/2 + 30px);transform:translateY(-50%);width:64px;height:110px;border:0;background:transparent;color:#ffffff33;font-size:44px;font-weight:200;cursor:pointer;border-radius:16px}
+.arr:active{color:#fff;background:#ffffff10}
+.arr.l{left:4px}.arr.r{right:4px}
+.arr:disabled{opacity:0;pointer-events:none}
+</style>
+<section class="stage" aria-live="polite">
+  <div class="slab" id="sLab">1 year price</div>
+  <div class="big num" id="sBig"></div>
+  <div class="sub">Pay in full</div>
+  <ul class="rc" id="rc"></ul>
+</section>
+<button class="arr l" id="prev" type="button" aria-label="Previous">‹</button>
+<button class="arr r" id="next" type="button" aria-label="Next">›</button>
+
+<style>
+.plans{position:fixed;left:0;right:0;bottom:0;z-index:5;height:var(--bh);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch;padding:18px max(4vw,24px,calc((100vw - 1180px)/2)) max(18px,env(safe-area-inset-bottom));background:#06200fd9;border-top:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.plan{background:var(--glass);border:1px solid var(--edge);border-radius:20px;padding:16px 24px;display:flex;flex-direction:column;justify-content:center}
+.plan h2{margin:0;font-size:18px;font-weight:600;color:var(--mint)}
+.plan .pv{font-size:clamp(32px,3.6vw,50px);font-weight:300;line-height:1.1;margin:4px 0 2px}
+.plan .pv small{font-size:.42em;color:var(--soft);font-weight:400}
+.plan .row{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--soft);border-top:1px solid var(--edge);padding-top:8px;margin-top:8px}
+.plan .row b{color:var(--ink);font-weight:600}
+.plan .fine{font-size:13px;color:var(--soft);margin-top:6px}
+.plan,.hrow{position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.plan{overflow:hidden}
+[data-hold]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--mint);transform:scaleX(0);transform-origin:left;pointer-events:none}
+[data-hold].holding::after{transform:scaleX(1);transition:transform 1.5s linear}
+.hrow{border-radius:8px}
+@media(max-width:640px){:root{--bh:330px}.plans{grid-template-columns:minmax(0,1fr);gap:10px}.plan .fine{display:none}.stage{padding:8px 50px 16px}}
+</style>
+<footer class="plans">
+  <article class="plan">
+    <h2>1 year, 0% interest</h2>
+    <div class="pv num" id="p12"></div>
+    <div class="row hrow" data-hold="dep"><span>Deposit today</span><b class="num" id="pDep"></b></div>
+    <div class="fine">Projected monthly payment<span id="pBal" hidden></span></div>
+  </article>
+  <article class="plan" data-hold="plan">
+    <h2>Low monthly payment</h2>
+    <div class="pv num" id="pMo"></div>
+    <div class="row hrow" data-hold="dep"><span>Deposit today</span><b class="num" id="pDep2"></b></div>
+    <div class="fine" id="pPlan">Subject to credit approval.</div>
+  </article>
+</footer>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;background:#04140cc0;display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.box{background:#fff;color:#14261c;border-radius:20px;padding:24px;width:min(400px,100%);text-align:center}
+.box h3{margin:0 0 6px;font-size:21px}
+.box p{margin:0 0 18px;color:#5d7266;font-size:15px}
+.box .acts{display:flex;gap:10px}
+.box button{flex:1;min-height:52px;border-radius:14px;border:0;font-weight:800;font-size:17px;cursor:pointer}
+.box .no{background:#eef2ef;color:#14261c}.box .yes{background:#17703f;color:#fff}
+</style>
+<div class="modal" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="cT">
+  <div class="box">
+    <h3 id="cT">Switch to edit mode?</h3>
+    <p>Edit mode shows internal numbers. Turn the iPad toward you first.</p>
+    <div class="acts"><button class="no" type="button" id="cNo">Cancel</button><button class="yes" type="button" id="cYes">Edit</button></div>
+  </div>
+</div>
+
+<style>
+.plist{display:grid;gap:8px;margin:14px 0 16px}
+.plist button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;padding:0 18px;border-radius:14px;border:1.5px solid #dfe6e2;background:#fff;color:#14261c;font-weight:800;font-size:17px;cursor:pointer;text-align:left}
+.plist button span{font-weight:600;color:#5d7266;font-size:15px}
+.plist button.on{border-color:#17703f;background:#eef7f1}
+</style>
+<div class="modal" id="planM" hidden role="dialog" aria-modal="true" aria-labelledby="plT">
+  <div class="box"><h3 id="plT">Which financing plan?</h3><div class="plist" id="plList"></div><div class="acts"><button class="no" type="button" id="plNo">Cancel</button></div></div>
+</div>
+<div class="modal" id="depM" hidden role="dialog" aria-modal="true" aria-labelledby="dpT">
+  <div class="box dbox">
+    <h3 id="dpT">Deposit today</h3>
+    <div class="chips" id="dChips"></div>
+    <div class="dseg" id="dSeg"><button type="button" data-k="pct" class="on">Percent</button><button type="button" data-k="usd">Dollars</button></div>
+    <input class="dinp" id="dIn" inputmode="decimal" aria-label="Deposit">
+    <div class="dsolve">
+      <label for="dTgt">Or work back from a monthly payment</label>
+      <div class="dsrow"><input class="dinp sm" id="dTgt" inputmode="decimal" placeholder="$ per month"><div class="dseg tg" id="dTSeg"><button type="button" data-k="fin" class="on">Financing</button><button type="button" data-k="m12">1 year, 0%</button></div></div>
+      <div class="dres" id="dRes"></div>
+    </div>
+    <div class="dprev" id="dPrev"></div>
+    <div class="acts"><button class="no" type="button" id="dNo">Cancel</button><button class="yes" type="button" id="dOk">Apply</button></div>
+  </div>
+</div>
+<style>
+.dbox{width:min(480px,100%);text-align:left}
+.dbox h3{text-align:center}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.chips button{min-height:46px;min-width:64px;border-radius:12px;border:1.5px solid #dfe6e2;background:#fff;color:#14261c;font-weight:800;font-size:16px;cursor:pointer}
+.chips button.on{background:#17703f;color:#fff;border-color:#17703f}
+.dseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#eef2ef;border-radius:12px;padding:4px;margin-bottom:10px}
+.dseg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:#14261c;font-weight:700;cursor:pointer}
+.dseg button.on{background:#fff;color:#17703f;box-shadow:0 1px 3px #0002}
+.dinp{width:100%;height:58px;border:1.5px solid #dfe6e2;border-radius:12px;padding:0 14px;font-size:26px;font-weight:800;color:#0c3d24;background:#fff}
+.dinp.sm{height:50px;font-size:19px}
+.dsolve{margin-top:14px;padding-top:14px;border-top:1px solid #eef2ef}
+.dsolve label{display:block;font-size:13px;font-weight:700;color:#5d7266;margin-bottom:6px}
+.dsrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.dsrow .dseg{margin:0}
+.dres{font-size:14px;color:#17703f;font-weight:700;min-height:20px;margin-top:8px}
+.dres.bad{color:#b4232f}
+.dprev{background:#eef7f1;border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px;color:#14261c;display:grid;gap:4px}
+.dprev div{display:flex;justify-content:space-between;gap:10px}
+.dprev b{font-weight:800}
+</style>
+
+<div id="cmp" hidden>
+<style>
+#cmp{position:fixed;inset:0;z-index:8;background:radial-gradient(120% 90% at 50% 30%,var(--g2),var(--g1) 70%);color:var(--ink);display:flex;flex-direction:column;padding:26px max(4vw,24px) max(24px,env(safe-area-inset-bottom));overflow:auto}
+.chd{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:clamp(16px,3vh,32px)}
+.chd h2{margin:0;font-size:clamp(24px,2.4vw,32px);font-weight:600}
+.chd p{margin:2px 0 0;color:var(--mint);font-weight:600;font-size:18px}
+.chd button{min-height:52px;padding:0 26px;border-radius:999px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font-weight:700;font-size:17px;cursor:pointer}
+.ctab{display:grid;gap:0;max-width:1200px;width:100%;margin:0 auto;flex:1;align-content:center}
+.crow{display:grid;align-items:center;border-top:1px solid var(--edge);padding:clamp(14px,2.4vh,26px) 0}
+.crow:first-child{border-top:0}
+.crow .rl{font-size:clamp(17px,1.5vw,20px);font-weight:700;color:var(--soft)}
+.crow .rl small{display:block;font-weight:500;font-size:14px;margin-top:2px}
+.cell{text-align:center;padding:0 10px}
+.chead .cell{font-size:clamp(20px,2vw,26px);font-weight:800;color:var(--ink)}
+.cv{font-size:clamp(30px,3.4vw,48px);font-weight:300;line-height:1.1}
+.cv small{font-size:.42em;color:var(--soft);font-weight:400}
+.cs{font-size:15px;color:var(--soft);margin-top:4px}
+.sv .cv{color:var(--mint);font-weight:500}
+.tot .cv{font-weight:600}
+.chead .cell.sel{color:var(--mint)}
+.cbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#cDiff{background:transparent;border:0;color:#ffffff40;font-size:14px;font-weight:600;padding:0 12px;min-height:44px;display:flex;align-items:center;gap:8px}
+#cDiff::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
+#cDiff.on{color:#ffffff66}
+#cDiff.on::before{background:var(--mint);border-color:var(--mint)}
+.cd{font-size:15px;font-weight:700;color:var(--mint);margin-top:4px}.cd.lo{color:var(--soft);font-weight:600}
+.pickc{margin-top:10px;min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+.pickc.sel{background:var(--mint);color:#0a2e1f;border-color:var(--mint)}
+</style>
+<div class="chd"><div><h2>Side by side</h2><p id="cStage"></p></div><div class="cbtns"><button type="button" id="cDiff" aria-label="Show monthly difference">Difference</button><button type="button" id="cBack">Back</button></div></div>
+<div class="ctab" id="ctab"></div>
+</div>
+
+<div id="edit" hidden>
+<style>
+#edit{min-height:100vh;background:#f2f4f3;color:#14261c}
+.ebar{background:#fff;border-bottom:1px solid #dfe6e2;padding:10px max(3vw,16px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;position:sticky;top:0;z-index:3}
+.ebar h2{margin:0;font-size:18px;text-align:center}
+.ebar .note{display:block;font-size:12px;color:#b4232f;font-weight:700;text-align:center}
+.ebar button{min-height:46px;padding:0 18px;border-radius:12px;border:0;font-weight:800;font-size:17px;cursor:pointer}
+.ebar .cn{justify-self:start;background:transparent;color:#17703f}
+.ebar .sv{justify-self:end;background:#17703f;color:#fff;padding:0 26px}
+.ewrap{max-width:820px;margin:0 auto;padding:20px max(3vw,16px) 60px}
+.now{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 6px 16px}
+.now span{font-size:14px;color:#5d7266;font-weight:600}
+.now b{font-size:28px;font-weight:800}
+.acc{background:#fff;border:1px solid #dfe6e2;border-radius:18px;margin-bottom:12px;overflow:hidden}
+.acc>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 24px;align-items:center;gap:14px;min-height:72px;padding:12px 18px;cursor:pointer}
+.acc>summary::-webkit-details-marker{display:none}
+.acc .t{font-size:17px;font-weight:800}
+.acc .h{display:block;font-size:13px;color:#5d7266;font-weight:600;margin-top:1px}
+.acc .sm{font-size:16px;font-weight:700;color:#17703f;text-align:right}
+.acc .car{width:12px;height:12px;border-right:2.5px solid #5d7266;border-bottom:2.5px solid #5d7266;transform:rotate(-45deg);transition:transform .2s;justify-self:center}
+.acc[open] .car{transform:rotate(45deg)}
+.acc[open]>summary{border-bottom:1px solid #eef2ef}
+.pan{padding:16px 18px 20px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#eef2ef;border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;color:#14261c;font-weight:700;font-size:15px;cursor:pointer}
+.seg button.on{background:#fff;color:#17703f;box-shadow:0 1px 3px #0002}
+.fld label{display:block;font-size:13px;color:#5d7266;font-weight:600;margin-bottom:4px}
+.fld input{width:100%;height:52px;border:1.5px solid #dfe6e2;border-radius:12px;padding:0 14px;font-size:18px;background:#fff;color:#14261c}
+.fld input:focus{border-color:#17703f}
+.bigin input{height:64px;font-size:30px;font-weight:800;color:#0c3d24}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.rungs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.rungs button{min-height:44px;min-width:70px;border-radius:12px;border:1.5px solid #dfe6e2;background:#fff;color:#14261c;font-weight:700;cursor:pointer}
+.rungs button.on{background:#17703f;color:#fff;border-color:#17703f}
+.prev{background:#eef7f1;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.prev div{font-size:13px;color:#5d7266;font-weight:600}
+.prev b{display:block;font-size:22px;color:#14261c;font-weight:800}
+.prev em{font-style:normal;font-size:12px;color:#17703f;font-weight:700}
+.meter{border-radius:12px;padding:12px 14px;margin:-4px 0 14px;font-size:15px;font-weight:700;background:#f6f8f7;color:#14261c;display:flex;flex-wrap:wrap;gap:4px 16px}
+.meter:empty{display:none}.meter .lo{color:#b4232f}.meter span{color:#5d7266;font-weight:600}
+.dr+.dr{margin-top:18px;padding-top:18px;border-top:1px solid #eef2ef}
+.drh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.drh b{font-size:15px}
+.res{font-size:14px;color:#17703f;font-weight:700}
+.ladder{list-style:none;margin:0;padding:0}
+.ladder li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #eef2ef;font-size:16px}
+.ladder li:first-child{border-top:0}
+.ladder b{font-weight:800}
+.err{color:#b4232f;font-size:14px;font-weight:600;min-height:0}
+.err:not(:empty){margin-top:10px}
+.tabs{position:sticky;top:67px;z-index:2;background:#f2f4f3ee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px max(3vw,16px);border-bottom:1px solid #dfe6e2}
+.tab{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid #dfe6e2;background:#fff;color:#14261c;font-weight:800;font-size:16px;cursor:pointer}
+.tab .dot,.grp .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.tab.on{color:#fff;border-color:transparent}
+.tab.add{border-style:dashed;color:#17703f;font-weight:700}
+.grp{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:18px 18px 0 0;color:#fff}
+.grp b{display:block;font-size:19px}.grp span{font-size:13px;opacity:.9}
+.grp .dot{background:#fff;width:14px;height:14px}
+.gbox{border:2.5px solid;border-top:0;border-radius:0 0 18px 18px;padding:14px 12px 2px;margin-bottom:24px;background:#fff6}
+.gbox.flash{animation:flash .5s ease}
+@keyframes flash{from{opacity:.3}to{opacity:1}}
+.grp2{font-size:14px;font-weight:800;color:#5d7266;margin:4px 6px 10px}
+.clr{margin-top:14px;min-height:44px;border:0;background:transparent;color:#b4232f;font-weight:700;font-size:15px;cursor:pointer;padding:0}
+@media(max-width:560px){.prev,.grid2{grid-template-columns:minmax(0,1fr)}.acc .sm{display:none}}
+</style>
+<form id="form" autocomplete="off">
+<div class="ebar">
+  <button class="cn" type="button" id="cancel">Cancel</button>
+  <div><h2>Edit numbers</h2><span class="note">Customer can't see this page</span></div>
+  <button class="sv" type="submit">Save</button>
+</div>
+<div class="tabs" id="tabs" role="tablist" aria-label="Options"></div>
+<div class="ewrap">
+  <div class="now"><span id="nowLab">Showing now</span><b class="num" id="nowVal"></b></div>
+  <div class="grp" id="grp"><span class="dot" id="grpDot"></span><div><b id="grpName">Option A</b><span>Everything in this box is only for this option</span></div></div>
+  <div class="gbox" id="gbox">
+  <details class="acc" name="ed" id="aOptD">
+    <summary><span><span class="t">Name and 1 year price</span><span class="h">What this option is called and what it costs</span></span><span class="sm num" id="sumOptD"></span><span class="car" aria-hidden="true"></span></summary>
+    <div class="pan">
+      <div class="grid2">
+        <div class="fld"><label for="eName">Option name</label><input id="eName" maxlength="24"></div>
+        <div class="fld"><label for="eReg">1 year price</label><input id="eReg" inputmode="decimal"></div>
+      </div>
+      <div class="err" id="oErr"></div>
+      <button class="clr" type="button" id="delOpt">Remove this option</button>
+    </div>
+  </details>
+  <details class="acc" name="ed" id="aNeg">
+    <summary><span><span class="t">Negotiate the price</span><span class="h">Drop below the same day price</span></span><span class="sm num" id="sumNeg"></span><span class="car" aria-hidden="true"></span></summary>
+    <div class="pan">
+      <div class="seg" id="seg"><button type="button" data-k="dec" class="on">Decimal of book</button><button type="button" data-k="price">New price $</button><button type="button" data-k="off">Dollars off</button></div>
+      <div class="fld bigin"><label for="eMult" id="mLab"></label><input id="eMult" inputmode="decimal" placeholder="Leave blank for no change"></div>
+      <div class="rungs" id="rungs"></div>
+      <div class="prev">
+        <div>New price<b class="num" id="vNew">–</b></div>
+        <div>Additional discount<b class="num" id="vAdd">–</b><em class="num" id="vAddPct"></em></div>
+        <div>New total discount<b class="num" id="vTot">–</b><em class="num" id="vTotPct"></em></div>
+      </div>
+      <div class="meter" id="vMeter"></div>
+      <div class="fld"><label for="eLab">Name on the receipt (optional)</label><input id="eLab" maxlength="32" placeholder="Additional savings"></div>
+      <div class="err" id="err"></div>
+      <button class="clr" type="button" id="clear">Clear negotiated savings</button>
+    </div>
+  </details>
+
+  <details class="acc" name="ed" id="aDrops">
+    <summary><span><span class="t">Planned price drops</span><span class="h">Monthly promo, then same day</span></span><span class="sm num" id="sumDrops"></span><span class="car" aria-hidden="true"></span></summary>
+    <div class="pan">
+      <div class="dr"><div class="drh"><b>First drop: monthly promo</b><span class="res num" id="r_promo"></span></div>
+        <div class="seg" id="s_promo"><button type="button" data-k="dec">Decimal of book</button><button type="button" data-k="price">Price $</button><button type="button" data-k="off">Dollars off</button></div>
+        <div class="fld"><label for="i_promo" id="l_promo"></label><input id="i_promo" inputmode="decimal"></div></div>
+      <div class="dr"><div class="drh"><b>Second drop: same day price</b><span class="res num" id="r_sdp"></span></div>
+        <div class="seg" id="s_sdp"><button type="button" data-k="dec">Decimal of book</button><button type="button" data-k="price">Price $</button><button type="button" data-k="off">Dollars off</button></div>
+        <div class="fld"><label for="i_sdp" id="l_sdp"></label><input id="i_sdp" inputmode="decimal"></div></div>
+      <div class="err" id="dErr"></div>
+    </div>
+  </details>
+
+  <details class="acc" name="ed" id="aLad">
+    <summary><span><span class="t">The reveal, in order</span><span class="h">What the customer will see, step by step</span></span><span class="sm num" id="sumLad"></span><span class="car" aria-hidden="true"></span></summary>
+    <div class="pan"><ol class="ladder" id="eLad"></ol></div>
+  </details>
+  </div>
+  <div class="grp2">Same for every option</div>
+  <details class="acc" name="ed" id="aJob">
+    <summary><span><span class="t">Deposit and names</span><span class="h">Deposit %, prepared for, headline</span></span><span class="sm num" id="sumJob"></span><span class="car" aria-hidden="true"></span></summary>
+    <div class="pan">
+      <div class="grid2">
+        <div class="fld"><label for="eDep">Deposit %</label><input id="eDep" inputmode="decimal"></div>
+        <div class="fld"><label for="eFor">Prepared for</label><input id="eFor" maxlength="40"></div>
+        <div class="fld" style="grid-column:1/-1"><label for="eTitle">Headline</label><input id="eTitle" maxlength="40"></div>
+      </div>
+      <div class="err" id="jErr"></div>
+    </div>
+  </details>
+</div>
+</form>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='investment-presenter-v3';
+const PLANS=[{k:'std',f:0.0132,name:'120 months',note:'Subject to credit approval.'},{k:'180',f:0.0107,name:'180 months',note:'Subject to credit approval.'}];
+const RUNGS=[0.83,0.80,0.78,0.77];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,c)=>c?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):Math.round(n).toLocaleString('en-US');
+const money=(n,c)=>'<span class="cur">$</span>'+fmt(n,c);
+const plain=n=>'$'+fmt(n);
+const pct=n=>(Math.round(n*100)/100)+'%';
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.]/g,''));return isFinite(n)?n:null};
+function dec(v){let t=String(v).replace(/[%\s]/g,'');if(t==='')return null;let n=parseFloat(t);if(!isFinite(n))return null;if(n>1.5)n/=100;return n>0&&n<=1?n:null}
+
+let S={reg:30000,promo:0.95,sdp:0.85,dep:30,title:'Your new bathroom',who:'',neg:[],stage:0};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.reg){S=Object.assign(S,x);if(!x.p95){if(Math.abs(S.promo-0.90)<1e-4)S.promo=0.95;S.p95=1}}}catch(e){}
+S.p95=1;
+if(!S.plan)S.plan='std';if(S.cmpDiff==null)S.cmpDiff=false;
+const plan=()=>PLANS.find(p=>p.k===S.plan)||PLANS[0];
+if(!Array.isArray(S.opts)||!S.opts.length){S.opts=[{name:'Option A',reg:S.reg,promo:S.promo,sdp:S.sdp,neg:S.neg}];S.cur=0}
+if(!(S.cur>=0&&S.cur<S.opts.length))S.cur=0;
+function syncOut(){Object.assign(S.opts[S.cur],{reg:S.reg,promo:S.promo,sdp:S.sdp,neg:S.neg})}
+function loadOpt(i,noSync){if(!noSync)syncOut();S.cur=i;const o=S.opts[i];S.reg=o.reg;S.promo=o.promo;S.sdp=o.sdp;S.neg=o.neg||[]}
+loadOpt(S.cur,true);
+const store=()=>{syncOut();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const p1=()=>Math.round(S.reg*S.promo), p2=()=>Math.round(S.reg*S.sdp);
+const negSum=()=>S.neg.reduce((a,s)=>a+s.a,0);
+const stages=()=>{
+  const st=[{lab:'1 year price',price:S.reg,lines:[]}];
+  st.push({lab:"This month's price",price:p1(),lines:[{l:'Monthly promotion',a:S.reg-p1()}]});
+  st.push({lab:'Same day price',price:p2(),lines:[{l:'Monthly promotion',a:S.reg-p1()},{l:'Same day savings',a:p1()-p2()}]});
+  if(S.neg.length)st.push({lab:'Your price',price:p2()-negSum(),lines:st[2].lines.concat(S.neg)});
+  return st;
+};
+
+// smooth number roll
+const shown={big:null,m12:null,mo:null};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function roll(key,el,to,cents,suffix){
+  const from=shown[key]==null?to:shown[key];shown[key]=to;
+  const draw=v=>{el.innerHTML=money(v,cents)+(suffix||'')};
+  if(reduce||from===to){draw(to);return}
+  const t0=performance.now(),D=900;
+  (function f(t){const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);draw(from+(to-from)*e);if(k<1)requestAnimationFrame(f)})(t0);
+}
+
+function render(){
+  const st=stages();if(S.stage>=st.length)S.stage=st.length-1;if(S.stage<0)S.stage=0;
+  const cur=st[S.stage],price=cur.price,dep=Math.round(price*S.dep/100),bal=price-dep;
+  $('tTitle').textContent=S.title||'Your investment';
+  $('tFor').textContent=S.who?'Prepared for '+S.who:'';
+  const ob=$('obar');ob.hidden=S.opts.length<2;
+  if(!ob.hidden)ob.innerHTML=S.opts.map((o,i)=>`<button type="button" role="tab" aria-selected="${i===S.cur}" class="ob ${i===S.cur?'on':''}" data-o="${i}"><span>${esc(o.name)}</span></button>`).join('');
+  const lab=$('sLab');
+  if(lab.textContent!==cur.lab){lab.classList.add('fade');setTimeout(()=>{lab.textContent=cur.lab;lab.classList.remove('fade')},200)}
+  roll('big',$('sBig'),price);
+  const lines=cur.lines.filter(s=>s.a>0).slice().sort((a,b)=>b.a-a.a);
+  let h='';
+  if(lines.length){
+    h=`<li class="reg"><span class="lab">1 year price</span><span class="amt num">${plain(S.reg)}</span></li>`+
+      lines.map(s=>`<li class="sv"><span class="lab">${esc(s.l)}</span><span class="amt num">−${plain(s.a)}</span></li>`).join('')+
+      (lines.length>1?`<li class="tot"><span class="lab">You save</span><span class="amt num">${plain(S.reg-price)}</span></li>`:'');
+  }
+  $('rc').innerHTML=h;
+  roll('m12',$('p12'),bal/12,true,'<small> /month</small>');
+  $('pDep').textContent=plain(dep);
+  $('pBal').textContent=plain(bal);
+  roll('mo',$('pMo'),bal*plan().f,true,'<small> /month</small>');
+  $('pPlan').textContent=plan().note;
+  $('pDep2').textContent=plain(dep);
+  $('prev').disabled=S.stage===0;$('next').disabled=S.stage===st.length-1;
+}
+function go(d){const n=stages().length,s=S.stage+d;if(s<0||s>=n)return;S.stage=s;store();const st=document.querySelector('.stage');st.classList.remove('goL','goR');void st.offsetWidth;st.classList.add(d>0?'goL':'goR');render()}
+$('prev').addEventListener('click',()=>go(-1));
+$('next').addEventListener('click',()=>go(1));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cmp').hidden){$('cmp').hidden=true;return}if(!$('edit').hidden||!$('confirm').hidden||!$('cmp').hidden||!$('planM').hidden||!$('depM').hidden)return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+
+// swipe
+let sx=null,sy=null;
+const pres=$('present');
+pres.addEventListener('pointerdown',e=>{if(e.target.closest('#hold,.arr,#obar,[data-hold]'))return;sx=e.clientX;sy=e.clientY});
+pres.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx<0?1:-1)});
+pres.addEventListener('pointercancel',()=>{sx=null});
+
+// press and hold, then confirm
+const hold=$('hold');let ht=null;
+function startHold(e){e.preventDefault();hold.classList.add('on');ht=setTimeout(()=>{hold.classList.remove('on');ht=null;$('confirm').hidden=false;$('cNo').focus()},1400)}
+function endHold(){if(ht){clearTimeout(ht);ht=null}hold.classList.remove('on')}
+hold.addEventListener('pointerdown',startHold);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>hold.addEventListener(ev,endHold));
+hold.addEventListener('contextmenu',e=>e.preventDefault());
+$('cNo').addEventListener('click',()=>{$('confirm').hidden=true});
+// option bubbles: tap to switch, hold 1.5s to open compare
+let obT=null,obBtn=null;
+$('obar').addEventListener('pointerdown',e=>{const b=e.target.closest('.ob');if(!b)return;e.preventDefault();obBtn=b;b.classList.add('hold');obT=setTimeout(()=>{b.classList.remove('hold');obT=null;obBtn=null;openCompare()},1500)});
+$('obar').addEventListener('pointerup',e=>{if(!obBtn)return;const b=obBtn;b.classList.remove('hold');obBtn=null;if(obT){clearTimeout(obT);obT=null;const i=+b.dataset.o;if(i!==S.cur){loadOpt(i);store();render()}}});
+['pointerleave','pointercancel'].forEach(ev=>$('obar').addEventListener(ev,()=>{if(obT){clearTimeout(obT);obT=null}if(obBtn){obBtn.classList.remove('hold');obBtn=null}}));
+$('obar').addEventListener('contextmenu',e=>e.preventDefault());
+function priceAt(o,stage){const p1=Math.round(o.reg*o.promo),p2=Math.round(o.reg*o.sdp),ns=(o.neg||[]).reduce((a,x)=>a+x.a,0);return [o.reg,p1,p2,p2-ns][Math.min(stage,(o.neg&&o.neg.length)?3:2)]}
+function stageLab(st){return ['1 year price',"This month's price",'Same day price','Your price'][st]}
+function openCompare(){
+  syncOut();
+  const n=S.opts.length,cols=`minmax(150px,.8fr) repeat(${n},minmax(0,1fr))`;
+  const data=S.opts.map(o=>{const st=Math.min(S.stage,(o.neg&&o.neg.length)?3:2),price=priceAt(o,S.stage),dep=Math.round(price*S.dep/100),bal=price-dep;return{o,st,price,save:o.reg-price,dep,m12:bal/12,mo:bal*plan().f}});
+  const low=k=>data.reduce((a,b)=>b[k]<a[k]?b:a);
+  const diff=(d,k)=>{if(!S.cmpDiff||n<2)return '';const L=low(k);return d===L?'<div class="cd lo">Lowest</div>':`<div class="cd num">+${plain2(d[k]-L[k])}/mo vs ${esc(L.o.name)}</div>`};
+  const row=(cls,lab,f)=>`<div class="crow ${cls}" style="grid-template-columns:${cols}"><div class="rl">${lab}</div>${data.map(f).join('')}</div>`;
+  $('cStage').textContent=stageLab(Math.min(S.stage,3));
+  $('ctab').innerHTML=
+    `<div class="crow chead" style="grid-template-columns:${cols}"><div></div>${data.map((d,i)=>`<div class="cell ${i===S.cur?'sel':''}">${esc(d.o.name)}<br><button type="button" class="pickc ${i===S.cur?'sel':''}" data-show="${i}">${i===S.cur?'Showing':'Show this'}</button></div>`).join('')}</div>`+
+    row('tot','Total price<small>Pay in full</small>',d=>`<div class="cell"><div class="cv num">${money(d.price)}</div></div>`)+
+    row('sv','Your savings',d=>`<div class="cell"><div class="cv num">${d.save>0?money(d.save):'–'}</div>${d.save>0?`<div class="cs num">off ${plain(d.o.reg)}</div>`:''}</div>`)+
+    row('','1 year, 0% interest',d=>`<div class="cell"><div class="cv num">${money(d.m12,true)}<small> /month</small></div><div class="cs num">${plain(d.dep)} deposit</div>${diff(d,'m12')}</div>`)+
+    row('','Low monthly payment',d=>`<div class="cell"><div class="cv num">${money(d.mo,true)}<small> /month</small></div><div class="cs num">${plain(d.dep)} deposit</div>${diff(d,'mo')}</div>`);
+  $('cDiff').classList.toggle('on',S.cmpDiff);$('cDiff').textContent='Difference';$('cDiff').setAttribute('aria-pressed',S.cmpDiff);
+  $('cmp').hidden=false;
+}
+$('cBack').addEventListener('click',()=>{$('cmp').hidden=true});
+$('cDiff').addEventListener('click',()=>{S.cmpDiff=!S.cmpDiff;store();openCompare()});
+$('ctab').addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(!b)return;loadOpt(+b.dataset.show);store();render();$('cmp').hidden=true});
+$('cYes').addEventListener('click',()=>{$('confirm').hidden=true;openEdit()});
+
+// hold on financing card (plan) and deposit rows
+document.querySelectorAll('[data-hold]').forEach(el=>{
+  let t=null;
+  el.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();el.classList.add('holding');t=setTimeout(()=>{el.classList.remove('holding');t=null;el.dataset.hold==='dep'?openDep():openPlan()},1500)});
+  const end=e=>{if(e)e.stopPropagation();if(t){clearTimeout(t);t=null}el.classList.remove('holding')};
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,end));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+});
+const curPrice=()=>stages()[S.stage].price;
+function openPlan(){
+  const price=curPrice(),bal=price-Math.round(price*S.dep/100);
+  $('plList').innerHTML=PLANS.map(p=>`<button type="button" data-p="${p.k}" class="${p.k===S.plan?'on':''}">${esc(p.name)}<span class="num">${plain2(bal*p.f)}/mo</span></button>`).join('');
+  $('planM').hidden=false;
+}
+$('plList').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.plan=b.dataset.p;$('planM').hidden=true;store();render()});
+$('plNo').addEventListener('click',()=>{$('planM').hidden=true});
+let DP={mode:'pct',tmode:'fin',pct:30};
+function depView(){
+  const price=curPrice(),dep=Math.round(price*DP.pct/100),bal=price-dep;
+  document.querySelectorAll('#dChips button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.c-DP.pct)<1e-6));
+  $('dPrev').innerHTML=`<div><span>Deposit today</span><b class="num">${plain(dep)}</b></div><div><span>1 year, 0% interest</span><b class="num">${plain2(bal/12)}/mo</b></div><div><span>${esc(plan().name)}</span><b class="num">${plain2(bal*plan().f)}/mo</b></div>`;
+}
+const plain2=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function fillDepInput(){const price=curPrice();$('dIn').value=DP.mode==='pct'?String(+DP.pct.toFixed(2)):fmt(Math.round(price*DP.pct/100))}
+function openDep(){
+  DP.pct=S.dep;DP.mode='pct';
+  $('dChips').innerHTML=[10,20,30,40,50].map(c=>`<button type="button" data-c="${c}">${c}%</button>`).join('');
+  document.querySelectorAll('#dSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k==='pct'));
+  $('dTgt').value='';$('dRes').textContent='';$('dRes').className='dres';
+  fillDepInput();depView();$('depM').hidden=false;
+}
+$('dChips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;DP.pct=+b.dataset.c;fillDepInput();depView()});
+$('dSeg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;DP.mode=b.dataset.k;document.querySelectorAll('#dSeg button').forEach(x=>x.classList.toggle('on',x===b));fillDepInput()});
+$('dIn').addEventListener('input',()=>{const n=num($('dIn').value);if(n==null)return;const price=curPrice();const pc=DP.mode==='pct'?n:n/price*100;if(pc>=0&&pc<=100){DP.pct=pc;depView()}});
+function solve(){
+  const tg=num($('dTgt').value),r=$('dRes');r.className='dres';if(!tg){r.textContent='';return}
+  const price=curPrice(),bal=DP.tmode==='fin'?tg/plan().f:tg*12,dep=price-bal;
+  if(dep<0){r.textContent='Even with no deposit the payment is under '+plain2(tg)+'.';return}
+  if(dep>=price){r.className='dres bad';r.textContent='Not reachable.';return}
+  DP.pct=dep/price*100;fillDepInput();depView();
+  r.textContent='Needs a '+plain(Math.round(dep))+' deposit ('+(+DP.pct.toFixed(1))+'%)';
+}
+$('dTgt').addEventListener('input',solve);
+$('dTSeg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;DP.tmode=b.dataset.k;document.querySelectorAll('#dTSeg button').forEach(x=>x.classList.toggle('on',x===b));solve()});
+$('dNo').addEventListener('click',()=>{$('depM').hidden=true});
+$('dOk').addEventListener('click',()=>{S.dep=+DP.pct.toFixed(4);$('depM').hidden=true;store();render()});
+
+// edit page
+const curNegPrice=()=>p2()-negSum();
+let MODE='dec';
+const MLAB={dec:'Decimal of the 1 year price (type 0.78, .78 or 78)',price:'New total price in dollars (type 23,400)',off:'Dollars off the current price (type 500)'};
+function setMode(k){MODE=k;document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('mLab').textContent=MLAB[k];$('rungs').hidden=k!=='dec';$('eMult').value='';preview();if($('aNeg').open)$('eMult').focus()}
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.k)});
+const DM={promo:'dec',sdp:'dec'};
+const DLAB={promo:{dec:'Decimal of the 1 year price (type 0.95)',price:'Monthly promo price in dollars',off:'Dollars off the 1 year price'},
+            sdp:{dec:'Decimal of the 1 year price (type 0.85)',price:'Same day price in dollars',off:'Dollars off the monthly promo price'}};
+const tidy=m=>String(+m.toFixed(4));
+function readDrop(k,reg,base,fallback){
+  const v=$('i_'+k).value;if(!v.trim())return{m:fallback};
+  if(DM[k]==='dec'){const m=dec(v);return m==null?{bad:'Type a decimal like 0.95'}:{m}}
+  const n=num(v);if(n==null||n<0)return{bad:'Type a dollar amount'};
+  const price=DM[k]==='price'?n:base-n;
+  return price>0?{m:price/reg}:{bad:'That takes the price to zero'};
+}
+function drafts(reg){
+  const a=readDrop('promo',reg,reg,S.promo);if(a.bad)return{bad:'Monthly promo: '+a.bad,promo:S.promo,sdp:S.sdp};
+  const b=readDrop('sdp',reg,Math.round(reg*a.m),S.sdp);if(b.bad)return{bad:'Same day: '+b.bad,promo:a.m,sdp:S.sdp};
+  let bad='';if(a.m>1)bad='Monthly promo is above the 1 year price';else if(b.m>=a.m)bad='Same day price has to be below the monthly promo price';
+  return{promo:a.m,sdp:b.m,bad};
+}
+function fillDrop(k,reg,D){
+  const m=D[k],price=Math.round(reg*m),base=k==='promo'?reg:Math.round(reg*D.promo);
+  $('i_'+k).value=DM[k]==='dec'?tidy(m):DM[k]==='price'?fmt(price):fmt(base-price);
+}
+function setDropMode(k,mode){
+  const reg=num($('eReg').value)||S.reg,D=drafts(reg);
+  DM[k]=mode;document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===mode));
+  $('l_'+k).textContent=DLAB[k][mode];fillDrop(k,reg,D.bad?{promo:S.promo,sdp:S.sdp}:D);preview();
+}
+['promo','sdp'].forEach(k=>{$('s_'+k).addEventListener('click',e=>{const b=e.target.closest('button');if(b)setDropMode(k,b.dataset.k)});$('i_'+k).addEventListener('input',preview)});
+function showDrops(reg,D){
+  $('dErr').textContent=D.bad||'';
+  if(D.bad)return;
+  const p1=Math.round(reg*D.promo),p2=Math.round(reg*D.sdp);
+  $('r_promo').textContent=plain(p1)+' · '+tidy(D.promo)+' · '+plain(reg-p1)+' off';
+  $('r_sdp').textContent=plain(p2)+' · '+tidy(D.sdp)+' · '+plain(p1-p2)+' off';
+}
+function target(reg){
+  const v=$('eMult').value;if(!v.trim())return null;
+  if(MODE==='dec'){const m=dec(v);return m==null?{bad:'Type a number like 0.78'}:{nw:Math.round(reg*m)}}
+  const n=num(v);if(n==null||n<=0)return{bad:MODE==='price'?'Type a price like 23,400':'Type an amount like 500'};
+  if(MODE==='price')return{nw:Math.round(n)};
+  const D=drafts(reg),cur=Math.round(reg*D.sdp)-(reg===S.reg?negSum():0);return{nw:Math.round(cur-n)};
+}
+function preview(){
+  const reg=num($('eReg').value)||S.reg,err=$('err'),T=target(reg);
+  const m=MODE==='dec'?dec($('eMult').value):null;
+  document.querySelectorAll('#rungs button').forEach(b=>b.classList.toggle('on',m!=null&&Math.abs(+b.dataset.m-m)<1e-4));
+  const D=drafts(reg);showDrops(reg,D);sumDrops(reg,D);ladder();err.textContent='';
+  if(!T||T.bad){$('vMeter').innerHTML='';if(T)err.textContent=T.bad;['vNew','vAdd','vTot'].forEach(i=>$(i).textContent='–');$('vAddPct').textContent='';$('vTotPct').textContent='';return}
+  const nw=T.nw;
+  if(nw>=Math.round(reg*D.sdp))err.textContent='Negotiated price has to be below the same day price';
+  else if(nw<=0)err.textContent='That takes the price to zero';
+  const cur=Math.round(reg*D.sdp)-(reg===S.reg?negSum():0),add=cur-nw;
+  $('vNew').textContent=plain(nw);
+  $('vAdd').textContent=(add<0?'+':'')+plain(Math.abs(add));
+  $('vAddPct').textContent=cur?pct(Math.abs(add)/cur*100)+(add<0?' above current price':' off current price'):'';
+  $('vTot').textContent=plain(reg-nw);
+  $('vTotPct').textContent=pct((1-nw/reg)*100)+' off 1 year price';
+  const rate=q=>q>=83?12:q>=80?10:q>=72?Math.floor(q+1e-9)-70:null;
+  const q=nw/reg*100,r=rate(q),rc=rate(cur/reg*100),earn=r==null?0:nw*r/100,earnC=rc==null?0:cur*rc/100;
+  $('vMeter').innerHTML=`<b class="num">${(Math.round(q*10)/10)}% of book</b>`+(r==null?`<b class="lo">Below your 72% limit</b>`:`<b class="num">You earn ${r}% · ${plain(earn)}</b><span class="num">Costs you ${plain(Math.max(0,earnC-earn))}</span>`);
+}
+function ladder(){
+  const reg=num($('eReg').value)||S.reg,D=drafts(reg),ok=!D.bad,ns=reg===S.reg?negSum():0;
+  const p1=Math.round(reg*(ok?D.promo:S.promo)),p2=Math.round(reg*(ok?D.sdp:S.sdp));
+  const st=[{lab:'1 year price',price:reg},{lab:"This month's price",price:p1},{lab:'Same day price',price:p2}];
+  if(ns)st.push({lab:'Your price',price:p2-ns});
+  const nm=($('eName').value.trim())||S.opts[S.cur].name;
+  $('eLad').innerHTML=st.map((s,i)=>`<li><span>${i+1}. ${esc(s.lab)}</span><b class="num">${plain(s.price)}</b></li>`).join('');
+  $('sumLad').textContent=st.length+' steps, ends at '+plain(st[st.length-1].price);
+  const cur=st[S.stage]||st[0];$('nowLab').textContent='After you save, the customer sees: '+(S.opts.length>1?nm+', ':'')+cur.lab;$('nowVal').textContent=plain(cur.price);
+  $('sumNeg').textContent=S.neg.length?plain(curNegPrice())+' · '+plain(negSum())+' off':'None yet';
+  $('sumJob').textContent=S.dep+'% down'+(S.who?' · '+S.who:'');
+}
+function sumDrops(reg,D){$('sumDrops').textContent=D.bad?'Check numbers':plain(Math.round(reg*D.promo))+' → '+plain(Math.round(reg*D.sdp))}
+function letterName(){const used=S.opts.map(o=>o.name),L='ABCDEFGH';for(let k=S.opts.length;k<L.length+S.opts.length;k++){const n='Option '+L[k%L.length];if(!used.includes(n))return n}return 'Option '+(S.opts.length+1)}
+const OCOL=['#17703f','#2563a8','#b8641a','#7a3fa8'];
+function optList(){
+  const c=OCOL[S.cur%4];
+  $('tabs').innerHTML=S.opts.map((o,i)=>`<button type="button" role="tab" aria-selected="${i===S.cur}" class="tab ${i===S.cur?'on':''}" data-tab="${i}" style="${i===S.cur?'background:'+OCOL[i%4]:''}"><span class="dot" style="background:${i===S.cur?'#fff':OCOL[i%4]}"></span><span class="tn">${esc(o.name)}</span></button>`).join('')+(S.opts.length<4?'<button type="button" class="tab add" id="addOpt">+ Add option</button>':'');
+  $('grp').style.background=c;$('gbox').style.borderColor=c;
+  $('grpName').textContent='Editing '+S.opts[S.cur].name;
+  $('eName').value=S.opts[S.cur].name;
+  $('delOpt').hidden=S.opts.length<2;
+  $('sumOptD').textContent=S.opts[S.cur].name+' · '+plain(S.reg);
+}
+function readNames(){const v=$('eName').value.trim();S.opts[S.cur].name=v||('Option '+'ABCD'[S.cur])}
+function refill(){
+  $('eLab').value='';setMode('dec');
+  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});
+  ['err','dErr','jErr','oErr'].forEach(i=>$(i).textContent='');delete $('delOpt').dataset.sure;$('delOpt').textContent='Remove this option';
+  optList();ladder();preview();
+}
+$('tabs').addEventListener('click',e=>{
+  if(e.target.closest('#addOpt')){if(!apply())return;syncOut();S.opts.push({name:letterName(),reg:S.reg,promo:S.promo,sdp:S.sdp,neg:[]});loadOpt(S.opts.length-1);store();refill();flash();return}
+  const t=e.target.closest('[data-tab]');if(!t)return;const i=+t.dataset.tab;if(i===S.cur||!apply())return;loadOpt(i);store();refill();flash();
+});
+function flash(){const g=$('gbox');g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}
+$('eName').addEventListener('input',()=>{const v=$('eName').value.trim()||('Option '+'ABCD'[S.cur]);const tn=document.querySelector('.tab.on .tn');if(tn)tn.textContent=v;$('grpName').textContent='Editing '+v;ladder()});
+$('delOpt').addEventListener('click',()=>{if(S.opts.length<2)return;if(!$('delOpt').dataset.sure){$('delOpt').dataset.sure=1;$('delOpt').textContent='Tap again to remove '+S.opts[S.cur].name;return}
+  delete $('delOpt').dataset.sure;$('delOpt').textContent='Remove this option';S.opts.splice(S.cur,1);loadOpt(Math.max(0,S.cur-1),true);store();refill();flash()});
+function openEdit(){
+  $('eLab').value='';setMode('dec');
+  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eDep').value=S.dep;$('eTitle').value=S.title;$('eFor').value=S.who;
+  document.querySelectorAll('#edit details').forEach(d=>d.open=false);
+  optList();ladder();preview();
+  $('present').hidden=true;$('edit').hidden=false;window.scrollTo(0,0);
+}
+function closeEdit(){$('edit').hidden=true;$('present').hidden=false;window.scrollTo(0,0)}
+$('rungs').innerHTML=RUNGS.map(m=>`<button type="button" data-m="${m}">${m.toFixed(2)}</button>`).join('');
+$('rungs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('eMult').value=(+b.dataset.m).toFixed(2);preview()});
+['eMult','eReg'].forEach(id=>$(id).addEventListener('input',preview));
+$('eReg').addEventListener('input',()=>{const r=num($('eReg').value);if(r)$('sumOptD').textContent=(($('eName').value.trim())||S.opts[S.cur].name)+' · '+plain(r)});
+$('cancel').addEventListener('click',()=>{closeEdit();render()});
+$('aNeg').addEventListener('toggle',()=>{if($('aNeg').open)setTimeout(()=>$('eMult').focus(),50)});
+$('clear').addEventListener('click',()=>{S.neg=[];if(S.stage>2)S.stage=2;store();closeEdit();render()});
+function apply(){
+  readNames();
+  const reg=num($('eReg').value),d=num($('eDep').value),label=$('eLab').value.trim()||'Additional savings';
+  const r0=reg&&reg>0?reg:S.reg,D=drafts(r0);
+  if(D.bad){$('aDrops').open=true;$('dErr').textContent=D.bad;$('dErr').scrollIntoView({block:'center'});return false}
+  const T=target(r0);
+  if(T&&T.bad){$('aNeg').open=true;$('err').textContent=T.bad;return false}
+  if(T){$('aNeg').open=true;if(T.nw>=Math.round(r0*D.sdp)){$('err').textContent='Negotiated price has to be below the same day price';return false}if(T.nw<=0){$('err').textContent='That takes the price to zero';return false}}
+  if(d!=null&&(d<0||d>100)){$('aJob').open=true;$('jErr').textContent='Deposit should be between 0 and 100';return false}
+  if(reg&&reg>0&&reg!==S.reg){
+    const keepM=S.neg.length?(p2()-negSum())/S.reg:null;
+    S.reg=reg;S.neg=keepM?[{l:'Additional savings',a:p2()-Math.round(reg*keepM)}]:[];
+  }
+  S.promo=D.promo;S.sdp=D.sdp;
+  if(d!=null)S.dep=d;
+  S.title=$('eTitle').value.trim()||'Your investment';S.who=$('eFor').value.trim();
+  if(T){
+    const cur=curNegPrice(),nw=T.nw;
+    if(nw<cur)S.neg.push({l:label,a:cur-nw});
+    else if(nw>cur)S.neg=p2()-nw>0?[{l:label,a:p2()-nw}]:[];
+    S.stage=S.neg.length?3:2;
+  }
+  store();return true;
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();if(apply()){closeEdit();render()}});
+render();
+}
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+</body>
+</html>
