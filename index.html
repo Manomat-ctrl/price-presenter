@@ -300,6 +300,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 <div class="ewrap">
   <div class="now"><span id="nowLab">Showing now</span><b class="num" id="nowVal"></b></div>
   <button type="button" class="pio" id="openCalc"><b>Price it out</b><span>Calculator with every drop, tied to this presentation</span></button>
+  <button type="button" class="pio" id="openPdf"><b>Export PDF</b><span>Summary of this option: discounts, deposit, payments, backend numbers</span></button>
   <div class="grp" id="grp"><span class="dot" id="grpDot"></span><div><b id="grpName">Option A</b><span>Everything in this box is only for this option</span></div></div>
   <div class="gbox" id="gbox">
   <details class="acc" name="ed" id="aOptD">
@@ -365,6 +366,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 </form>
 </div>
 
+<div class="modal" id="pdfM" hidden role="dialog" aria-modal="true" aria-labelledby="pdT">
+  <div class="box">
+    <h3 id="pdT">Export PDF</h3>
+    <p id="pdOpt">Option A</p>
+    <div class="plist">
+      <button type="button" data-pdf="full">Full summary<span>With backend numbers</span></button>
+      <button type="button" data-pdf="cust">Customer copy<span>No backend numbers</span></button>
+    </div>
+    <p class="pdmsg" id="pdMsg"></p>
+    <div class="acts"><button class="no" type="button" id="pdNo">Cancel</button></div>
+  </div>
+</div>
+<style>.pdmsg{font-size:14px;color:#5d7266;min-height:20px;margin:0 0 10px}</style>
 <div id="calc" hidden>
 <style>
 #calc{min-height:100vh;background:#f2f4f3;color:#14261c}
@@ -751,6 +765,95 @@ $('cAdd').addEventListener('click',()=>{const L=ladderNow(),lows=[L.p2/S.reg].co
 $('ctabs').addEventListener('click',e=>{const t=e.target.closest('[data-ct]');if(!t)return;const i=+t.dataset.ct;if(i===S.cur)return;loadOpt(i);store();calcRender();render()});
 $('openCalc').addEventListener('click',()=>{if(!apply())return;$('edit').hidden=true;$('calc').hidden=false;window.scrollTo(0,0);calcRender()});
 $('calcBack').addEventListener('click',()=>{$('calc').hidden=true;$('edit').hidden=false;window.scrollTo(0,0);refill()});
+// ---- PDF export ----
+let jsPdfLoad=null;
+function loadJsPdf(){
+  if(window.jspdf)return Promise.resolve();
+  if(!jsPdfLoad)jsPdfLoad=new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=()=>{jsPdfLoad=null;bad(new Error('load'))};document.head.appendChild(sc)});
+  return jsPdfLoad;
+}
+function txData(){
+  const L=ladderNow(),steps=[{lab:'1 year price',price:L.reg},{lab:'Monthly promotion',price:L.p1},{lab:'Efficiency promotion',price:L.p2}];
+  L.applied.forEach((p,i)=>steps.push({lab:S.neg[i].l||'Additional savings',price:p}));
+  const fin=steps[steps.length-1].price,dep=Math.round(fin*S.dep/100),bal=fin-dep;
+  return{steps,fin,dep,bal,m12:bal/12,mo:bal*plan().f,save:L.reg-fin};
+}
+function buildPdf(full){
+  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'pt',format:'letter'}),W=612,M=54;
+  const T=txData(),o=S.opts[S.cur],today=new Date(),ds=today.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  const usd=n=>'$'+Math.round(n).toLocaleString('en-US'),usd2=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const G=[12,61,36],SOFT=[93,114,102],INK=[20,38,28],MINT=[23,112,63],LINE=[214,228,218];
+  let y=0;
+  // header band
+  d.setFillColor(...G);d.rect(0,0,W,112,'F');
+  d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(24);d.text(S.title||'Your investment',M,58);
+  d.setFont('helvetica','normal');d.setFontSize(12);d.setTextColor(185,220,199);
+  d.text([S.who?'Prepared for '+S.who:'',S.opts.length>1?o.name:''].filter(Boolean).join('  ·  ')||'Investment summary',M,82);
+  d.text(ds,W-M,82,{align:'right'});
+  y=150;
+  const head=(t)=>{d.setFont('helvetica','bold');d.setFontSize(14);d.setTextColor(...MINT);d.text(t,M,y);y+=10;d.setDrawColor(...LINE);d.setLineWidth(1);d.line(M,y,W-M,y);y+=22};
+  const room=()=>{if(y>728){d.addPage();y=72}};
+  const row=(l,v,opt={})=>{room();d.setFont('helvetica',opt.bold?'bold':'normal');d.setFontSize(opt.size||12);d.setTextColor(...(opt.color||INK));d.text(l,M,y);d.setTextColor(...(opt.vcolor||opt.color||INK));d.text(v,W-M,y,{align:'right'});y+=opt.gap||22};
+  head('Investment summary');
+  row('1 year price',usd(T.steps[0].price),{color:SOFT});
+  for(let i=1;i<T.steps.length;i++){const a=T.steps[i-1].price-T.steps[i].price;if(a>0)row(T.steps[i].lab,'-'+usd(a),{vcolor:MINT})}
+  d.setDrawColor(...INK);d.setLineWidth(1.2);d.line(M,y-12,W-M,y-12);y+=6;
+  row('Total savings',usd(T.save),{bold:true,vcolor:MINT});
+  row('Your investment',usd(T.fin),{bold:true,size:18,gap:40});
+  head('Payment options');
+  row('Deposit today ('+(+S.dep.toFixed(1))+'%)',usd(T.dep),{bold:true});
+  row('Remaining balance',usd(T.bal),{gap:30});
+  row('1 year, 0% interest',usd2(T.m12)+' /month',{bold:true});
+  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...SOFT);d.text('Projected monthly payment on the remaining balance',M,y-8);y+=16;
+  row('Low monthly payment',usd2(T.mo)+' /month',{bold:true});
+  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...SOFT);d.text('Subject to credit approval.',M,y-8);y+=34;
+  if(full){
+    if(y>600){d.addPage();y=72}
+    head('Backend numbers (internal)');
+    const cols=[M,M+170,M+250,M+325,M+400,W-M];
+    d.setFont('helvetica','bold');d.setFontSize(9.5);d.setTextColor(...SOFT);
+    ['Step','Price','% of book','Drop','% off last','Commission'].forEach((h,i)=>d.text(h,cols[i],y,i?{align:'right'}:{}));y+=8;
+    d.setDrawColor(...LINE);d.line(M,y,W-M,y);y+=16;
+    T.steps.forEach((st,i)=>{
+      room();
+      const q=st.price/T.steps[0].price*100,rt=rateOf(q),drop=i?T.steps[i-1].price-st.price:0,off=i?drop/T.steps[i-1].price*100:0;
+      d.setFont('helvetica',i===T.steps.length-1?'bold':'normal');d.setFontSize(10.5);d.setTextColor(...INK);
+      d.text(st.lab.slice(0,28),cols[0],y);
+      d.text(usd(st.price),cols[1],y,{align:'right'});
+      d.text((Math.round(q*10)/10)+'%',cols[2],y,{align:'right'});
+      d.text(i?usd(drop):'',cols[3],y,{align:'right'});
+      d.text(i?(Math.round(off*100)/100)+'%':'',cols[4],y,{align:'right'});
+      d.text(rt==null?'Below limit':usd(st.price*rt/100)+' ('+rt+'%)',cols[5],y,{align:'right'});
+      y+=20;
+    });
+    y+=10;
+    const q=T.fin/T.steps[0].price*100,rt=rateOf(q);
+    row('Final price, % of book',(Math.round(q*10)/10)+'%',{size:11});
+    row('Total discount',usd(T.save)+' ('+(Math.round((100-q)*10)/10)+'%)',{size:11});
+    row('Commission at final price',rt==null?'Below 72% limit':usd(T.fin*rt/100)+' at '+rt+'%',{size:11,bold:true});
+    row('Financing plan',plan().name+' · factor '+plan().f,{size:11});
+    row('1 year, 0% math','balance '+usd(T.bal)+' ÷ 12',{size:11});
+  }
+  d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(...SOFT);
+  const n=d.getNumberOfPages();for(let k=1;k<=n;k++){d.setPage(k);d.text('Page '+k+' of '+n,W-M,762,{align:'right'})}
+  return d;
+}
+async function exportPdf(full){
+  const msg=$('pdMsg');msg.textContent='Making the PDF…';
+  try{await loadJsPdf()}catch(e){msg.textContent='Could not load the PDF maker. Connect to the internet once and try again.';return}
+  const d=buildPdf(full),o=S.opts[S.cur],dt=new Date(),ymd=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+  const who=(S.who||(S.opts.length>1?o.name:'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
+  const name=('Investment summary'+(who?' '+who:'')+(full?'':' customer copy')+' '+ymd+'.pdf').replace(/\s+/g,' ');
+  const blob=d.output('blob'),file=new File([blob],name,{type:'application/pdf'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg.textContent='';$('pdfM').hidden=true;return}
+  }catch(e){if(e&&e.name==='AbortError'){msg.textContent='';return}}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);msg.textContent='Saved. Check your downloads.';
+}
+$('openPdf').addEventListener('click',()=>{if(!apply())return;$('pdOpt').textContent=(S.opts.length>1?S.opts[S.cur].name+' · ':'')+'final price '+plain(txData().fin);$('pdMsg').textContent='';$('pdfM').hidden=false;loadJsPdf().catch(()=>{})});
+$('pdNo').addEventListener('click',()=>{$('pdfM').hidden=true});
+document.querySelector('#pdfM .plist').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)exportPdf(b.dataset.pdf==='full')});
 function openEdit(){
   $('eLab').value='';setMode('dec');
   $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eDep').value=S.dep;$('eTitle').value=S.title;$('eFor').value=S.who;
