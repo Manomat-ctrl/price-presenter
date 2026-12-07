@@ -226,12 +226,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 <div id="edit" hidden>
 <style>
 #edit{min-height:100vh;background:#f2f4f3;color:#14261c}
-.ebar{background:#fff;border-bottom:1px solid #dfe6e2;padding:10px max(3vw,16px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;position:sticky;top:0;z-index:3}
+.ebar{background:#fff;border-bottom:1px solid #dfe6e2;padding:calc(10px + env(safe-area-inset-top)) max(3vw,16px) 10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;position:sticky;top:0;z-index:3}
 .ebar h2{margin:0;font-size:18px;text-align:center}
 .ebar .note{display:block;font-size:12px;color:#b4232f;font-weight:700;text-align:center}
 .ebar button{min-height:46px;padding:0 18px;border-radius:12px;border:0;font-weight:800;font-size:17px;cursor:pointer}
 .ebar .cn{justify-self:start;background:transparent;color:#17703f}
 .ebar .sv{justify-self:end;background:#17703f;color:#fff;padding:0 26px}
+.cust{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;background:#fff;border:1px solid #dfe6e2;border-radius:18px;padding:14px 16px;margin-bottom:14px}
+.cust input{height:54px;font-size:20px;font-weight:700}
+.cust em{font-style:normal;font-weight:600;color:#9aa8a0;margin-left:6px}
+@media(max-width:560px){.cust{grid-template-columns:minmax(0,1fr)}}
 .pio{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:12px 18px;margin:0 0 16px;border-radius:16px;border:1.5px solid #17703f;background:#fff;color:#17703f;cursor:pointer;text-align:left}
 .pio b{font-size:17px}.pio span{font-size:13px;color:#5d7266;font-weight:600}
 .ewrap{max-width:820px;margin:0 auto;padding:20px max(3vw,16px) 60px}
@@ -275,7 +279,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 .ladder b{font-weight:800}
 .err{color:#b4232f;font-size:14px;font-weight:600;min-height:0}
 .err:not(:empty){margin-top:10px}
-.tabs{position:sticky;top:67px;z-index:2;background:#f2f4f3ee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px max(3vw,16px);border-bottom:1px solid #dfe6e2}
+.tabs{position:sticky;top:calc(67px + env(safe-area-inset-top));z-index:2;background:#f2f4f3ee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px max(3vw,16px);border-bottom:1px solid #dfe6e2}
 .tab{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid #dfe6e2;background:#fff;color:#14261c;font-weight:800;font-size:16px;cursor:pointer}
 .tab .dot,.grp .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .tab.on{color:#fff;border-color:transparent}
@@ -298,6 +302,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 </div>
 <div class="tabs" id="tabs" role="tablist" aria-label="Options"></div>
 <div class="ewrap">
+  <div class="cust">
+    <div class="fld"><label for="eFor">Customer name <em>customer sees this</em></label><input id="eFor" maxlength="40" placeholder="The Smiths"></div>
+    <div class="fld"><label for="eJob">Job number <em>only you see this</em></label><input id="eJob" maxlength="24" autocapitalize="characters" placeholder="Optional"></div>
+  </div>
   <div class="now"><span id="nowLab">Showing now</span><b class="num" id="nowVal"></b></div>
   <button type="button" class="pio" id="openCalc"><b>Price it out</b><span>Calculator with every drop, tied to this presentation</span></button>
   <button type="button" class="pio" id="openPdf"><b>Export PDF</b><span>Summary of this option: discounts, deposit, payments, backend numbers</span></button>
@@ -352,11 +360,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
   </div>
   <div class="grp2">Same for every option</div>
   <details class="acc" name="ed" id="aJob">
-    <summary><span><span class="t">Customer and deposit</span><span class="h">Customer name, job number, deposit %, headline</span></span><span class="sm num" id="sumJob"></span><span class="car" aria-hidden="true"></span></summary>
+    <summary><span><span class="t">Deposit and headline</span><span class="h">Deposit %, headline</span></span><span class="sm num" id="sumJob"></span><span class="car" aria-hidden="true"></span></summary>
     <div class="pan">
       <div class="grid2">
-        <div class="fld"><label for="eFor">Customer name (customer sees this)</label><input id="eFor" maxlength="40" placeholder="The Smiths"></div>
-        <div class="fld"><label for="eJob">Job number (only you see this)</label><input id="eJob" maxlength="24" autocapitalize="characters"></div>
         <div class="fld"><label for="eDep">Deposit %</label><input id="eDep" inputmode="decimal"></div>
         <div class="fld"><label for="eTitle">Headline</label><input id="eTitle" maxlength="40"></div>
       </div>
@@ -666,7 +672,7 @@ function ladder(){
   $('sumLad').textContent=st.length+' steps, ends at '+plain(st[st.length-1].price);
   const cur=st[S.stage]||st[0];$('nowLab').textContent='After you save, the customer sees: '+(S.opts.length>1?nm+', ':'')+cur.lab;$('nowVal').textContent=plain(cur.price);
   $('sumNeg').textContent=S.neg.length?plain(curNegPrice())+' · '+plain(negSum())+' off':'None yet';
-  $('sumJob').textContent=[S.who,S.job?'Job '+S.job:'',S.dep+'% down'].filter(Boolean).join(' · ');
+  $('sumJob').textContent=(+S.dep.toFixed(1))+'% down';
 }
 function sumDrops(reg,D){$('sumDrops').textContent=D.bad?'Check numbers':plain(Math.round(reg*D.promo))+' → '+plain(Math.round(reg*D.sdp))}
 function letterName(){const used=S.opts.map(o=>o.name),L='ABCDEFGH';for(let k=S.opts.length;k<L.length+S.opts.length;k++){const n='Option '+L[k%L.length];if(!used.includes(n))return n}return 'Option '+(S.opts.length+1)}
@@ -859,7 +865,7 @@ $('pdNo').addEventListener('click',()=>{$('pdfM').hidden=true});
 document.querySelector('#pdfM .plist').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)exportPdf(b.dataset.pdf==='full')});
 function openEdit(){
   $('eLab').value='';setMode('dec');
-  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eDep').value=S.dep;$('eTitle').value=S.title;$('eFor').value=S.who;$('eJob').value=S.job||'';
+  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eDep').value=+S.dep.toFixed(2);$('eTitle').value=S.title;$('eFor').value=S.who;$('eJob').value=S.job||'';
   document.querySelectorAll('#edit details').forEach(d=>d.open=false);
   optList();ladder();preview();
   $('present').hidden=true;$('edit').hidden=false;window.scrollTo(0,0);
