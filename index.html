@@ -236,6 +236,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 .cust input{height:54px;font-size:20px;font-weight:700}
 .cust em{font-style:normal;font-weight:600;color:#9aa8a0;margin-left:6px}
 @media(max-width:560px){.cust{grid-template-columns:minmax(0,1fr)}}
+.newjob{width:100%;min-height:54px;margin-top:18px;border-radius:14px;border:1.5px solid #b4232f;background:#fff;color:#b4232f;font-weight:800;font-size:17px;cursor:pointer}
+.newjob.sure{background:#b4232f;color:#fff}
+.njhint{font-size:13px;color:#5d7266;margin:8px 4px 0}
 .pio{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:12px 18px;margin:0 0 16px;border-radius:16px;border:1.5px solid #17703f;background:#fff;color:#17703f;cursor:pointer;text-align:left}
 .pio b{font-size:17px}.pio span{font-size:13px;color:#5d7266;font-weight:600}
 .ewrap{max-width:820px;margin:0 auto;padding:20px max(3vw,16px) 60px}
@@ -358,6 +361,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
     <div class="pan"><ol class="ladder" id="eLad"></ol></div>
   </details>
   </div>
+  <button type="button" class="newjob" id="newJob">Start new job</button>
+  <p class="njhint">Clears the customer name, job number, negotiated drops and extra options, and goes back to the 1 year price. Keeps your step names, headline and planned drops.</p>
 </div>
 </form>
 </div>
@@ -370,11 +375,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
       <button type="button" data-pdf="full">Full summary<span>With backend numbers</span></button>
       <button type="button" data-pdf="cust">Customer copy<span>No backend numbers</span></button>
     </div>
+    <label class="pclr"><input type="checkbox" id="pdClear"> Clear for the next job after exporting</label>
     <p class="pdmsg" id="pdMsg"></p>
     <div class="acts"><button class="no" type="button" id="pdNo">Cancel</button></div>
   </div>
 </div>
-<style>.pdmsg{font-size:14px;color:#5d7266;min-height:20px;margin:0 0 10px}</style>
+<style>.pclr{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;color:#14261c;margin:-4px 0 6px;cursor:pointer}
+.pclr input{width:22px;height:22px;accent-color:#17703f}
+.pdmsg{font-size:14px;color:#5d7266;min-height:20px;margin:0 0 10px}</style>
 <div class="modal" id="nmM" hidden role="dialog" aria-modal="true" aria-labelledby="nmT">
   <div class="box dbox nbox">
     <h3 id="nmT">Deposit and names</h3>
@@ -879,7 +887,16 @@ function buildPdf(full){
   const n=d.getNumberOfPages();for(let k=1;k<=n;k++){d.setPage(k);d.text('Page '+k+' of '+n,W-M,762,{align:'right'})}
   return d;
 }
+function clearJob(){
+  syncOut();
+  const base=S.opts[S.cur];
+  S.opts=[{name:'Option A',reg:base.reg,promo:base.promo,sdp:base.sdp,neg:[],planned:[0.83,0.80]}];
+  S.cur=0;loadOpt(0,true);S.who='';S.job='';S.stage=0;S.dep=30;S.plan='std';
+  for(const k in shown)shown[k]=null;
+  store();
+}
 async function exportPdf(full){
+  const andClear=$('pdClear').checked;
   const msg=$('pdMsg');msg.textContent='Making the PDF…';
   try{await loadJsPdf()}catch(e){msg.textContent='Could not load the PDF maker. Connect to the internet once and try again.';return}
   const d=buildPdf(full),o=S.opts[S.cur],dt=new Date(),ymd=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
@@ -888,12 +905,15 @@ async function exportPdf(full){
   const name=('Investment summary'+(who?' '+who:'')+job+(full?'':' customer copy')+' '+ymd+'.pdf').replace(/\s+/g,' ');
   const blob=d.output('blob'),file=new File([blob],name,{type:'application/pdf'});
   try{
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg.textContent='';$('pdfM').hidden=true;return}
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg.textContent='';$('pdfM').hidden=true;if(andClear){clearJob();refill();closeEdit();render()}return}
   }catch(e){if(e&&e.name==='AbortError'){msg.textContent='';return}}
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);msg.textContent='Saved. Check your downloads.';
+  if(andClear){setTimeout(()=>{$('pdfM').hidden=true;clearJob();refill();closeEdit();render()},900)}
 }
-$('openPdf').addEventListener('click',()=>{if(!apply())return;$('pdOpt').textContent=(S.opts.length>1?S.opts[S.cur].name+' · ':'')+'final price '+plain(txData().fin);$('pdMsg').textContent='';$('pdfM').hidden=false;loadJsPdf().catch(()=>{})});
+$('openPdf').addEventListener('click',()=>{if(!apply())return;$('pdOpt').textContent=(S.opts.length>1?S.opts[S.cur].name+' · ':'')+'final price '+plain(txData().fin);$('pdMsg').textContent='';$('pdClear').checked=false;$('pdfM').hidden=false;loadJsPdf().catch(()=>{})});
+$('newJob').addEventListener('click',()=>{const b=$('newJob');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to clear everything';setTimeout(()=>{b.classList.remove('sure');b.textContent='Start new job'},4000);return}
+  b.classList.remove('sure');b.textContent='Start new job';clearJob();refill();$('eFor').value='';$('eJob').value='';window.scrollTo(0,0)});
 $('pdNo').addEventListener('click',()=>{$('pdfM').hidden=true});
 document.querySelector('#pdfM .plist').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)exportPdf(b.dataset.pdf==='full')});
 function openEdit(){
