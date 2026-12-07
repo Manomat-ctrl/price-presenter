@@ -352,12 +352,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
   </div>
   <div class="grp2">Same for every option</div>
   <details class="acc" name="ed" id="aJob">
-    <summary><span><span class="t">Deposit and names</span><span class="h">Deposit %, prepared for, headline</span></span><span class="sm num" id="sumJob"></span><span class="car" aria-hidden="true"></span></summary>
+    <summary><span><span class="t">Customer and deposit</span><span class="h">Customer name, job number, deposit %, headline</span></span><span class="sm num" id="sumJob"></span><span class="car" aria-hidden="true"></span></summary>
     <div class="pan">
       <div class="grid2">
+        <div class="fld"><label for="eFor">Customer name (customer sees this)</label><input id="eFor" maxlength="40" placeholder="The Smiths"></div>
+        <div class="fld"><label for="eJob">Job number (only you see this)</label><input id="eJob" maxlength="24" autocapitalize="characters"></div>
         <div class="fld"><label for="eDep">Deposit %</label><input id="eDep" inputmode="decimal"></div>
-        <div class="fld"><label for="eFor">Prepared for</label><input id="eFor" maxlength="40"></div>
-        <div class="fld" style="grid-column:1/-1"><label for="eTitle">Headline</label><input id="eTitle" maxlength="40"></div>
+        <div class="fld"><label for="eTitle">Headline</label><input id="eTitle" maxlength="40"></div>
       </div>
       <div class="err" id="jErr"></div>
     </div>
@@ -665,7 +666,7 @@ function ladder(){
   $('sumLad').textContent=st.length+' steps, ends at '+plain(st[st.length-1].price);
   const cur=st[S.stage]||st[0];$('nowLab').textContent='After you save, the customer sees: '+(S.opts.length>1?nm+', ':'')+cur.lab;$('nowVal').textContent=plain(cur.price);
   $('sumNeg').textContent=S.neg.length?plain(curNegPrice())+' · '+plain(negSum())+' off':'None yet';
-  $('sumJob').textContent=S.dep+'% down'+(S.who?' · '+S.who:'');
+  $('sumJob').textContent=[S.who,S.job?'Job '+S.job:'',S.dep+'% down'].filter(Boolean).join(' · ');
 }
 function sumDrops(reg,D){$('sumDrops').textContent=D.bad?'Check numbers':plain(Math.round(reg*D.promo))+' → '+plain(Math.round(reg*D.sdp))}
 function letterName(){const used=S.opts.map(o=>o.name),L='ABCDEFGH';for(let k=S.opts.length;k<L.length+S.opts.length;k++){const n='Option '+L[k%L.length];if(!used.includes(n))return n}return 'Option '+(S.opts.length+1)}
@@ -810,6 +811,7 @@ function buildPdf(full){
   if(full){
     if(y>600){d.addPage();y=72}
     head('Backend numbers (internal)');
+    if(S.job){row('Job number',S.job,{bold:true,size:11,gap:28})}
     const cols=[M,M+170,M+250,M+325,M+400,W-M];
     d.setFont('helvetica','bold');d.setFontSize(9.5);d.setTextColor(...SOFT);
     ['Step','Price','% of book','Drop','% off last','Commission'].forEach((h,i)=>d.text(h,cols[i],y,i?{align:'right'}:{}));y+=8;
@@ -843,7 +845,8 @@ async function exportPdf(full){
   try{await loadJsPdf()}catch(e){msg.textContent='Could not load the PDF maker. Connect to the internet once and try again.';return}
   const d=buildPdf(full),o=S.opts[S.cur],dt=new Date(),ymd=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
   const who=(S.who||(S.opts.length>1?o.name:'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
-  const name=('Investment summary'+(who?' '+who:'')+(full?'':' customer copy')+' '+ymd+'.pdf').replace(/\s+/g,' ');
+  const job=full&&S.job?' Job '+S.job.replace(/[^\p{L}\p{N} ._-]/gu,''):'';
+  const name=('Investment summary'+(who?' '+who:'')+job+(full?'':' customer copy')+' '+ymd+'.pdf').replace(/\s+/g,' ');
   const blob=d.output('blob'),file=new File([blob],name,{type:'application/pdf'});
   try{
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg.textContent='';$('pdfM').hidden=true;return}
@@ -856,7 +859,7 @@ $('pdNo').addEventListener('click',()=>{$('pdfM').hidden=true});
 document.querySelector('#pdfM .plist').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)exportPdf(b.dataset.pdf==='full')});
 function openEdit(){
   $('eLab').value='';setMode('dec');
-  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eDep').value=S.dep;$('eTitle').value=S.title;$('eFor').value=S.who;
+  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eDep').value=S.dep;$('eTitle').value=S.title;$('eFor').value=S.who;$('eJob').value=S.job||'';
   document.querySelectorAll('#edit details').forEach(d=>d.open=false);
   optList();ladder();preview();
   $('present').hidden=true;$('edit').hidden=false;window.scrollTo(0,0);
@@ -884,7 +887,7 @@ function apply(){
   }
   S.promo=D.promo;S.sdp=D.sdp;
   if(d!=null)S.dep=d;
-  S.title=$('eTitle').value.trim()||'Your investment';S.who=$('eFor').value.trim();
+  S.title=$('eTitle').value.trim()||'Your investment';S.who=$('eFor').value.trim();S.job=$('eJob').value.trim();
   if(T){
     const cur=curNegPrice(),nw=T.nw;
     if(nw<cur)S.neg.push({l:label,a:cur-nw});
