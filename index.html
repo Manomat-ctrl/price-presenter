@@ -906,6 +906,6 @@ $('form').addEventListener('submit',e=>{e.preventDefault();if(apply()){closeEdit
 render();
 }
 </script>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})})}</script>
 </body>
 </html>
