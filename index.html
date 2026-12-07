@@ -83,7 +83,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 </style>
 <section class="stage" aria-live="polite">
   <div class="slab" id="sLab">1 year price</div>
-  <div class="big num" id="sBig"></div>
+  <div class="big num" id="sBig" data-hold="gap"></div>
   <div class="sub">Pay in full</div>
   <ul class="rc" id="rc"></ul>
 </section>
@@ -106,6 +106,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 [data-hold]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--mint);transform:scaleX(0);transform-origin:left;pointer-events:none}
 [data-hold].holding::after{transform:scaleX(1);transition:transform 1.5s linear}
 .hrow{border-radius:8px}
+.big[data-hold]{position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 @media(max-width:640px){:root{--bh:440px}.plans{grid-template-columns:minmax(0,1fr);gap:10px}.plan .fine{display:none}.stage{padding:8px 50px 16px}}
 </style>
 <footer class="plans">
@@ -190,6 +191,65 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 .dprev b{font-weight:800}
 </style>
 
+<div class="modal" id="gapM" hidden role="dialog" aria-modal="true" aria-labelledby="gmT">
+  <div class="box dbox">
+    <h3 id="gmT">What were you expecting?</h3>
+    <input class="dinp" id="gTheir" inputmode="decimal" placeholder="$ amount" aria-label="Amount they expected">
+    <div class="dsolve"><label for="gYears">Spread over how many years</label><input class="dinp sm" id="gYears" inputmode="numeric"></div>
+    <p class="nerr" id="gErr"></p>
+    <div class="acts"><button class="no" type="button" id="gNo">Cancel</button><button class="yes" type="button" id="gOk">Show the difference</button></div>
+  </div>
+</div>
+
+<div id="gapS" hidden>
+<style>
+#gapS{position:fixed;inset:0;z-index:8;background:radial-gradient(120% 90% at 50% 30%,var(--g2),var(--g1) 70%);color:var(--ink);overflow:auto;padding:calc(34px + env(safe-area-inset-top)) max(4vw,24px) max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:clamp(14px,2.4vh,26px)}
+.ghd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.ghd h2{margin:0;font-size:clamp(24px,2.4vw,32px);font-weight:600}
+.gback{background:transparent;border:0;color:#ffffff55;font-size:15px;font-weight:600;min-height:44px;padding:0 12px;cursor:pointer}
+.gnums{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,28px);max-width:1180px;width:100%;margin:0 auto}
+.gcard{background:var(--glass);border:1px solid var(--edge);border-radius:22px;padding:clamp(16px,2.4vh,26px) 20px;text-align:center}
+.gcard .gl{font-size:clamp(16px,1.5vw,19px);color:var(--soft);font-weight:600}
+.gcard .gv{font-size:clamp(40px,5.4vw,70px);font-weight:200;line-height:1.1;margin-top:4px}
+.gcard.us .gv{color:var(--ink)}
+.gmid{text-align:center;padding:0 6px}
+.gmid .gv{font-size:clamp(28px,3.2vw,44px);font-weight:700;color:var(--mint);line-height:1.1}
+.gmid .gl{font-size:15px;color:var(--soft);font-weight:600;margin-top:2px}
+.gmid .arr{font-size:28px;color:var(--soft);line-height:1}
+.gtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1180px;width:100%;margin:0 auto}
+.gtile{border-top:1px solid var(--edge);padding-top:12px;text-align:center}
+.gtile .gv{font-size:clamp(28px,3.2vw,42px);font-weight:300;color:var(--mint)}
+.gtile .gv small{font-size:.45em;color:var(--soft);font-weight:400}
+.gtile .gl{font-size:15px;color:var(--soft);font-weight:600}
+.gph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1180px;width:100%;margin:0 auto;flex:1;min-height:0}
+.gph.one{grid-template-columns:minmax(0,1fr);max-width:640px}
+.gph figure{margin:0;display:flex;flex-direction:column;gap:8px;min-height:0}
+.gph .gimg{position:relative;flex:1;min-height:180px;border-radius:18px;overflow:hidden;background:#ffffff0d;border:1px solid var(--edge)}
+.gph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gph figcaption{display:flex;gap:10px;align-items:baseline;font-size:16px;color:var(--soft)}
+.gph figcaption b{color:var(--ink);font-weight:700;flex:none}
+.gph .gtag{z-index:1;position:absolute;left:12px;top:12px;background:#0a2e1fcc;color:#fff;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px}
+.gph .gtag.after{background:var(--mint);color:#0a2e1f}
+.gover{outline:3px dashed var(--mint);outline-offset:-3px}
+@media(max-width:760px){.gnums{grid-template-columns:minmax(0,1fr)}.gtiles{grid-template-columns:minmax(0,1fr)}.gph{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="ghd"><h2>Let's look at the difference</h2><button type="button" class="gback" id="gBack">Back</button></div>
+<div class="gnums">
+  <div class="gcard"><div class="gl">What you were expecting</div><div class="gv num" id="gvTheir"></div></div>
+  <div class="gmid"><div class="gv num" id="gvGap"></div><div class="gl" id="gvGapL">apart</div></div>
+  <div class="gcard us"><div class="gl" id="gvUsL">Your investment</div><div class="gv num" id="gvUs"></div></div>
+</div>
+<div class="gtiles" id="gTiles">
+  <div class="gtile"><div class="gv num" id="gvMo"></div><div class="gl">Difference on the low monthly payment</div></div>
+  <div class="gtile"><div class="gv num" id="gvYr"></div><div class="gl" id="gvYrL">Spread over 20 years</div></div>
+  <div class="gtile"><div class="gv num" id="gvDay"></div><div class="gl" id="gvDayL">Per day over 20 years</div></div>
+</div>
+<div class="gph" id="gPh">
+  <figure id="gfB"><div class="gimg" data-slot="b"><span class="gtag">Today</span><img id="giB" alt="Today"></div><figcaption><b>Today</b><span id="gcB"></span></figcaption></figure>
+  <figure id="gfA"><div class="gimg" data-slot="a"><span class="gtag after">After</span><img id="giA" alt="After"></div><figcaption><b>After</b><span id="gcA"></span></figcaption></figure>
+</div>
+</div>
+
 <div id="cmp" hidden>
 <style>
 #cmp{position:fixed;inset:0;z-index:8;padding-top:calc(34px + env(safe-area-inset-top)) !important;background:radial-gradient(120% 90% at 50% 30%,var(--g2),var(--g1) 70%);color:var(--ink);display:flex;flex-direction:column;padding:26px max(4vw,24px) max(24px,env(safe-area-inset-bottom));overflow:auto}
@@ -236,6 +296,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
 .cust input{height:54px;font-size:20px;font-weight:700}
 .cust em{font-style:normal;font-weight:600;color:#9aa8a0;margin-left:6px}
 @media(max-width:560px){.cust{grid-template-columns:minmax(0,1fr)}}
+.grp2{font-size:14px;font-weight:800;color:#5d7266;margin:4px 6px 10px}
+.phs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.drop{position:relative;aspect-ratio:4/3;border:2px dashed #b9cfc1;border-radius:14px;background:#f6f8f7;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;margin-bottom:10px;font-weight:800;color:#17703f}
+.drop small{font-weight:600;color:#5d7266}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.drop.has img{display:block}.drop.has span{display:none}
+.drop.over{border-color:#17703f;background:#eef7f1}
+.phmsg{font-size:14px;color:#5d7266;font-weight:600;min-height:18px;margin:8px 0 0}
+@media(max-width:560px){.phs{grid-template-columns:minmax(0,1fr)}}
 .newjob{width:100%;min-height:54px;margin-top:18px;border-radius:14px;border:1.5px solid #b4232f;background:#fff;color:#b4232f;font-weight:800;font-size:17px;cursor:pointer}
 .newjob.sure{background:#b4232f;color:#fff}
 .njhint{font-size:13px;color:#5d7266;margin:8px 4px 0}
@@ -361,6 +430,23 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-o
     <div class="pan"><ol class="ladder" id="eLad"></ol></div>
   </details>
   </div>
+  <div class="grp2">Same for every option</div>
+  <details class="acc" name="ed" id="aPh">
+    <summary><span><span class="t">Before and after photos</span><span class="h">Shown on the difference page. Tap or drag a photo in</span></span><span class="sm" id="sumPh"></span><span class="car" aria-hidden="true"></span></summary>
+    <div class="pan">
+      <div class="phs">
+        <div class="phc"><div class="drop" data-slot="b" tabindex="0" role="button" aria-label="Add today photo"><img id="epB" alt=""><span>Today<br><small>Tap to choose or drag a photo here</small></span></div>
+          <div class="fld"><label for="ecB">What's wrong today</label><input id="ecB" maxlength="70" placeholder="Hard to step over the tub wall"></div>
+          <button type="button" class="clr" data-rmph="b">Remove photo</button></div>
+        <div class="phc"><div class="drop" data-slot="a" tabindex="0" role="button" aria-label="Add after photo"><img id="epA" alt=""><span>After<br><small>Tap to choose or drag a photo here</small></span></div>
+          <div class="fld"><label for="ecA">What we'll install</label><input id="ecA" maxlength="70" placeholder="Low-threshold walk-in shower"></div>
+          <button type="button" class="clr" data-rmph="a">Remove photo</button></div>
+      </div>
+      <p class="phmsg" id="phMsg"></p>
+      <input type="file" id="phFile" accept="image/*,.heic,.heif" hidden>
+      <button type="button" class="pio" id="openGap2" style="margin-top:10px"><b>Open the difference page</b><span>Or hold the big price on the customer screen</span></button>
+    </div>
+  </details>
   <button type="button" class="newjob" id="newJob">Start new job</button>
   <p class="njhint">Clears the customer name, job number, negotiated drops and extra options, and goes back to the 1 year price. Keeps your step names, headline and planned drops.</p>
 </div>
@@ -526,7 +612,7 @@ function bar(){
 function go(d){const n=stages().length,s=S.stage+d;if(s<0||s>=n)return;S.stage=s;store();const st=document.querySelector('.stage');st.classList.remove('goL','goR');void st.offsetWidth;st.classList.add(d>0?'goL':'goR');render()}
 $('prev').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cmp').hidden){$('cmp').hidden=true;bar();return}if(!$('calc').hidden||!$('edit').hidden||!$('confirm').hidden||!$('cmp').hidden||!$('planM').hidden||!$('depM').hidden)return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gapS').hidden){$('gapS').hidden=true;return}if(e.key==='Escape'&&!$('cmp').hidden){$('cmp').hidden=true;bar();return}if(!$('gapS').hidden||!$('gapM').hidden||!$('calc').hidden||!$('edit').hidden||!$('confirm').hidden||!$('cmp').hidden||!$('planM').hidden||!$('depM').hidden)return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
 
 // swipe
 let sx=null,sy=null;
@@ -545,6 +631,7 @@ hold.addEventListener('contextmenu',e=>e.preventDefault());
 $('cNo').addEventListener('click',()=>{$('confirm').hidden=true});
 // option bubbles: tap to switch, Compare opens the side by side screen
 $('obar').addEventListener('click',e=>{
+  $('gapS').hidden=true;
   if(e.target.closest('#obCmp')){if($('cmp').hidden)openCompare();return}
   const b=e.target.closest('.ob[data-o]');if(!b)return;const i=+b.dataset.o,wasCmp=!$('cmp').hidden;
   $('cmp').hidden=true;if(i!==S.cur){loadOpt(i);store()}render();if(wasCmp)bar();
@@ -576,7 +663,7 @@ $('cYes').addEventListener('click',()=>{$('confirm').hidden=true;openEdit()});
 // hold on financing card (plan) and deposit rows
 document.querySelectorAll('[data-hold]').forEach(el=>{
   let t=null;
-  el.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();el.classList.add('holding');t=setTimeout(()=>{el.classList.remove('holding');t=null;el.dataset.hold==='dep'?openDep():openPlan()},1500)});
+  el.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();el.classList.add('holding');t=setTimeout(()=>{el.classList.remove('holding');t=null;({dep:openDep,plan:openPlan,gap:openGapIn})[el.dataset.hold]()},1500)});
   const end=e=>{if(e)e.stopPropagation();if(t){clearTimeout(t);t=null}el.classList.remove('holding')};
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,end));
   el.addEventListener('contextmenu',e=>e.preventDefault());
@@ -887,11 +974,87 @@ function buildPdf(full){
   const n=d.getNumberOfPages();for(let k=1;k<=n;k++){d.setPage(k);d.text('Page '+k+' of '+n,W-M,762,{align:'right'})}
   return d;
 }
+// ---- photos (kept in this device's storage) ----
+const PH=(()=>{let dbp=null;const mem={};
+  const open=()=>dbp||(dbp=new Promise((ok,bad)=>{try{const r=indexedDB.open('presenter-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)}catch(e){bad(e)}}));
+  return{
+    get:k=>open().then(db=>new Promise(ok=>{const q=db.transaction('ph').objectStore('ph').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(mem[k]||null)})).catch(()=>mem[k]||null),
+    set:(k,v)=>{mem[k]=v;return open().then(db=>new Promise(ok=>{const tx=db.transaction('ph','readwrite'),st=tx.objectStore('ph');v==null?st.delete(k):st.put(v,k);tx.oncomplete=()=>ok();tx.onerror=()=>ok()})).catch(()=>{})}
+  };})();
+const phURL={b:null,a:null};
+if(!S.ph)S.ph={b:'',a:''};
+let heicLoad=null;
+function loadHeic(){if(window.heic2any)return Promise.resolve();if(!heicLoad)heicLoad=new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';sc.onload=ok;sc.onerror=()=>{heicLoad=null;bad(new Error('load'))};document.head.appendChild(sc)});return heicLoad}
+function decode(blob){return new Promise((ok,bad)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>ok({im,u});im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('decode'))};im.src=u})}
+async function toJpeg(file){
+  const isHeic=/hei[cf]/i.test(file.type||'')||/\.hei[cf]$/i.test(file.name||'');
+  let r;
+  try{r=await decode(file)}catch(e){
+    if(!isHeic)throw new Error('That file type cannot be shown. Try a JPG, PNG or HEIC photo.');
+    try{await loadHeic()}catch(e2){throw new Error('Connect to the internet once to open HEIC photos, or pick a JPG.')}
+    const out=await window.heic2any({blob:file,toType:'image/jpeg',quality:0.85});
+    r=await decode(Array.isArray(out)?out[0]:out);
+  }
+  const {im,u}=r,max=1800,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  return await new Promise(ok=>c.toBlob(b=>ok(b),'image/jpeg',0.85));
+}
+async function setPhoto(slot,file){
+  const m=$('phMsg');if(m)m.textContent='Adding photo…';
+  try{const b=await toJpeg(file);await PH.set(slot,b);await showPhotos();if(m)m.textContent=''}
+  catch(e){if(m)m.textContent=e.message||'Could not add that photo.'}
+}
+async function showPhotos(){
+  for(const k of ['b','a']){
+    const b=await PH.get(k);if(phURL[k]){URL.revokeObjectURL(phURL[k]);phURL[k]=null}
+    if(b)phURL[k]=URL.createObjectURL(b);
+    const K=k.toUpperCase(),ep=$('ep'+K),gi=$('gi'+K);
+    if(phURL[k]){ep.src=phURL[k];gi.src=phURL[k]}else{ep.removeAttribute('src');gi.removeAttribute('src')}
+    ep.closest('.drop').classList.toggle('has',!!phURL[k]);
+    $('gf'+K).hidden=!phURL[k];$('gc'+K).textContent=S.ph[k]||'';
+  }
+  const n=(phURL.b?1:0)+(phURL.a?1:0);
+  $('gPh').hidden=!n;$('gPh').classList.toggle('one',n===1);
+  $('sumPh').textContent=n?n+' of 2 added':'None yet';
+}
+let phSlot='b';
+document.querySelectorAll('[data-slot]').forEach(z=>{
+  const slot=z.dataset.slot,isEdit=z.classList.contains('drop');
+  if(isEdit){z.addEventListener('click',()=>{phSlot=slot;$('phFile').value='';$('phFile').click()});
+    z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();z.click()}})}
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add(isEdit?'over':'gover')});
+  z.addEventListener('dragleave',()=>z.classList.remove('over','gover'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over','gover');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)setPhoto(slot,f)});
+});
+$('phFile').addEventListener('change',()=>{const f=$('phFile').files[0];if(f)setPhoto(phSlot,f)});
+document.querySelectorAll('[data-rmph]').forEach(b=>b.addEventListener('click',async()=>{await PH.set(b.dataset.rmph,null);showPhotos()}));
+['B','A'].forEach(K=>$('ec'+K).addEventListener('input',()=>{S.ph[K.toLowerCase()]=$('ec'+K).value.trim();store();$('gc'+K).textContent=S.ph[K.toLowerCase()]}));
+// ---- difference page ----
+if(!S.gap)S.gap={their:null,years:20};
+function openGapIn(){$('gTheir').value=S.gap.their?fmt(S.gap.their):'';$('gYears').value=S.gap.years||20;$('gErr').textContent='';$('gapM').hidden=false;setTimeout(()=>$('gTheir').focus(),60)}
+function gapRender(){
+  const price=stages()[S.stage].price,t=S.gap.their||0,gap=price-t,yrs=S.gap.years||20,f=plan().f,share=1-S.dep/100;
+  $('gvTheir').innerHTML=money(t);$('gvUs').innerHTML=money(price);
+  $('gvUsL').textContent=S.stage>=2?stageLab(Math.min(S.stage,3)):'Your investment';
+  if(gap<=0){$('gvGap').textContent='No gap';$('gvGapL').textContent="you're already there";$('gTiles').hidden=true}
+  else{$('gvGap').innerHTML=money(gap);$('gvGapL').textContent='apart';$('gTiles').hidden=false;
+    $('gvMo').innerHTML=money(gap*share*f,true)+'<small> /month</small>';
+    $('gvYr').innerHTML=money(gap/yrs)+'<small> /year</small>';$('gvYrL').textContent='Spread over '+yrs+' years';
+    $('gvDay').innerHTML=money(gap/(yrs*365),true)+'<small> /day</small>';$('gvDayL').textContent='Per day over '+yrs+' years'}
+}
+function showGap(){gapRender();showPhotos();$('cmp').hidden=true;$('gapS').hidden=false;bar()}
+$('gOk').addEventListener('click',()=>{const t=num($('gTheir').value),y=parseInt($('gYears').value,10);
+  if(!t||t<=0){$('gErr').textContent='Type the amount they expected';return}
+  S.gap={their:Math.round(t),years:y>0&&y<100?y:20};store();$('gapM').hidden=true;showGap()});
+$('gNo').addEventListener('click',()=>{$('gapM').hidden=true});
+$('gBack').addEventListener('click',()=>{$('gapS').hidden=true;bar()});
+$('openGap2').addEventListener('click',()=>{if(!apply())return;closeEdit();render();openGapIn()});
 function clearJob(){
   syncOut();
   const base=S.opts[S.cur];
   S.opts=[{name:'Option A',reg:base.reg,promo:base.promo,sdp:base.sdp,neg:[],planned:[0.83,0.80]}];
-  S.cur=0;loadOpt(0,true);S.who='';S.job='';S.stage=0;S.dep=30;S.plan='std';
+  S.cur=0;loadOpt(0,true);S.who='';S.job='';S.stage=0;S.dep=30;S.plan='std';S.gap={their:null,years:(S.gap&&S.gap.years)||20};S.ph={b:'',a:''};PH.set('b',null);PH.set('a',null);setTimeout(showPhotos,50);
   for(const k in shown)shown[k]=null;
   store();
 }
@@ -913,12 +1076,12 @@ async function exportPdf(full){
 }
 $('openPdf').addEventListener('click',()=>{if(!apply())return;$('pdOpt').textContent=(S.opts.length>1?S.opts[S.cur].name+' · ':'')+'final price '+plain(txData().fin);$('pdMsg').textContent='';$('pdClear').checked=false;$('pdfM').hidden=false;loadJsPdf().catch(()=>{})});
 $('newJob').addEventListener('click',()=>{const b=$('newJob');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to clear everything';setTimeout(()=>{b.classList.remove('sure');b.textContent='Start new job'},4000);return}
-  b.classList.remove('sure');b.textContent='Start new job';clearJob();refill();$('eFor').value='';$('eJob').value='';window.scrollTo(0,0)});
+  b.classList.remove('sure');b.textContent='Start new job';clearJob();refill();$('eFor').value='';$('eJob').value='';$('ecB').value='';$('ecA').value='';window.scrollTo(0,0)});
 $('pdNo').addEventListener('click',()=>{$('pdfM').hidden=true});
 document.querySelector('#pdfM .plist').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)exportPdf(b.dataset.pdf==='full')});
 function openEdit(){
   $('eLab').value='';setMode('dec');
-  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eFor').value=S.who;$('eJob').value=S.job||'';
+  $('eReg').value=fmt(S.reg);DM.promo='dec';DM.sdp='dec';['promo','sdp'].forEach(k=>{document.querySelectorAll('#s_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.k==='dec'));$('l_'+k).textContent=DLAB[k].dec;$('i_'+k).value=tidy(S[k])});$('eFor').value=S.who;$('eJob').value=S.job||'';$('ecB').value=S.ph.b||'';$('ecA').value=S.ph.a||'';showPhotos();
   document.querySelectorAll('#edit details').forEach(d=>d.open=false);
   optList();ladder();preview();
   $('present').hidden=true;$('edit').hidden=false;window.scrollTo(0,0);
